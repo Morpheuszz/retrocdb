@@ -66,8 +66,26 @@ export const ESTAGIOS = [
     ],
   },
   {
-    id: "mi-especialidades", nome: "MI e Especialidades", periodo: "mai – jun",
-    atividades: [{ tipo: "votacao", id: "mi-1", pergunta: "Quem ficou mais tempo paramentado?", opcoes: "turma" }],
+    id: "mi-especialidades",
+    nome: "MI e Especialidades",
+    periodo: "mai – jun",
+    // tipo "dilema": duas escolhas (a e b); a TV mostra quanto cada lado levou e quem escolheu o quê.
+    atividades: [
+      { tipo: "dilema", id: "mi-1", pergunta: "Você prefere ter clamídia ou gonorreia?",
+        a: "Clamídia", b: "Gonorreia" },
+      { tipo: "dilema", id: "mi-2", pergunta: "Você prefere ser um mendigo imunossuprimido ou Hitler com HIV?",
+        a: "Mendigo imunossuprimido", b: "Hitler com HIV" },
+      { tipo: "dilema", id: "mi-3",
+        pergunta: "Você aceitaria ter 1 bilhão de reais, mas com uma miíase recorrente e praticamente incurável? Todo mês nasce uma larva num lugar aleatório do seu corpo e ela precisa ser tirada na mão.",
+        a: "Aceito o bilhão", b: "Não aceito" },
+      // tipo "numero": cada um digita um número; a TV mostra o ranking (valor: quanto vale cada unidade, em R$)
+      { tipo: "numero", id: "mi-4", pergunta: "Quantas vezes você aceitaria receber 10.000 reais por cada IST que pegar e curar?",
+        unidade: "vezes", valor: 10000, maximo: 999 },
+      { tipo: "dilema", id: "mi-5", pergunta: "Você prefere perder os dois olhos por tuberculose ou a genitália por gangrena de Fournier?",
+        a: "Os olhos, por tuberculose", b: "A genitália, por Fournier" },
+      { tipo: "dilema", id: "mi-6", pergunta: "Você prefere receber um transplante fecal com o Bolsonaro de doador ou um órgão do Faustão?",
+        a: "Transplante fecal do Bolsonaro", b: "Órgão do Faustão" },
+    ],
   },
   {
     id: "clinica", nome: "Clínica médica", periodo: "jul – ago",

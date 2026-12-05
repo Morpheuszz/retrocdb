@@ -106,6 +106,30 @@
   .lateral .grande { font-family: var(--fonte-titulo); font-size: 2.4em; font-weight: 650; color: var(--roxo); line-height: 1; }
   .lateral p { margin: 0.4em 0 0; }
 
+  /* Dilema: A ou B */
+  .dilema { margin-top: 1.4em; display: grid; grid-template-columns: 1fr 1fr; gap: 1.4em; flex: 1; max-height: 24em; }
+  .lado {
+    border: 1px solid var(--linha); background: #fff; border-radius: 1.1em; padding: 1.6em 1.8em;
+    display: flex; flex-direction: column; gap: 0.5em;
+    transition: background 500ms ease, color 500ms ease, border-color 500ms ease;
+  }
+  .lado .letra { font-family: var(--fonte-titulo); font-style: italic; color: var(--roxo-suave); font-size: 1.2em; }
+  .lado .opcao-texto { font-family: var(--fonte-titulo); font-weight: 650; font-size: 2.2em; line-height: 1.1; }
+  .lado .pct { margin-top: auto; font-family: var(--fonte-titulo); font-weight: 700; font-size: 4em; line-height: 1; }
+  .lado .quem-escolheu { font-size: 1.1em; min-height: 1.5em; }
+  .lado.ganhou { background: var(--roxo); border-color: var(--roxo); color: #fff; }
+  .lado.ganhou .letra { color: #cbbfe6; }
+  .lado.ganhou .pct { color: var(--marca); }
+  .lado.perdeu { background: var(--lavanda); border-color: var(--lavanda); }
+  .rodape-dilema { margin-top: 1.2em; color: var(--roxo-suave); font-size: 1.1em; }
+
+  /* Número: ranking */
+  .ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5em; }
+  .ranking li { display: grid; grid-template-columns: 7em 1fr 10em; align-items: center; gap: 1em; font-size: 1.2em; }
+  .ranking .valor { text-align: right; font-family: var(--fonte-titulo); font-weight: 650; }
+  .ranking .valor small { display: block; font-family: var(--fonte-texto); font-weight: 400; font-size: 0.7em; color: var(--roxo-suave); }
+  .ranking li.lider .barra span { background: var(--marca); }
+
   .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .fim .titulo-grande { font-size: 6em; }
 
@@ -241,8 +265,12 @@
     const a = p.atividade;
     const titulo =
       a.tipo === "quem-disse" ? el("p", { class: "frase", textContent: `“${a.frase}”` }) :
-      el("h1", { class: "titulo-grande" + (["relacionar", "multipla"].includes(a.tipo) ? " compacto" : ""), textContent: a.titulo || a.pergunta });
-    const rotulo = a.tipo === "quem-disse" ? "Quem disse isso?" : p.estagio.nome;
+      el("h1", { class: "titulo-grande" + (["relacionar", "multipla"].includes(a.tipo) || (a.pergunta || "").length > 80 ? " compacto" : ""), textContent: a.titulo || a.pergunta });
+    let rotulo = a.tipo === "quem-disse" ? "Quem disse isso?" : p.estagio.nome;
+    if (["dilema", "numero"].includes(a.tipo)) {
+      const dilemas = p.estagio.atividades.filter((x) => ["dilema", "numero"].includes(x.tipo));
+      rotulo = `${p.estagio.nome}, ${dilemas.indexOf(a) + 1} de ${dilemas.length}`;
+    }
     return el("div", {}, el("p", { class: "rotulo", textContent: rotulo }), titulo, el("div", { id: "placar" }));
   }
 
@@ -257,6 +285,8 @@
     const a = passos[indice].atividade;
     if (a.tipo === "relacionar") return desenharCartas(alvo, a);
     if (a.tipo === "multipla") return desenharMultipla(alvo, a);
+    if (a.tipo === "dilema") return desenharDilema(alvo, a);
+    if (a.tipo === "numero") return desenharNumero(alvo, a);
 
     const online = Object.values(jogadores).filter((p) => p.online).length;
     if (!revelado) {
@@ -365,6 +395,71 @@
     alvo.replaceChildren(el("div", { class: "multipla" }, el("ol", { class: "alternativas" }, ...linhas), lateral));
   }
 
+  function desenharDilema(alvo, a) {
+    const votos = Object.entries(respostas.porPessoa).map(([uid, v]) => ({ nome: nomeDe(uid), v })).filter((r) => r.nome);
+    const lado = (texto, letra) => {
+      const quem = votos.filter((r) => r.v === texto).map((r) => r.nome).sort();
+      return { texto, letra, quem, n: quem.length };
+    };
+    const A = lado(a.a, "A"), B = lado(a.b, "B");
+    const total = A.n + B.n;
+    const online = Object.values(jogadores).filter((p) => p.online).length;
+
+    const cartao = (L, outro) => {
+      const pct = total ? Math.round((L.n / total) * 100) : 0;
+      const classe = !revelado ? "" : L.n > outro.n ? " ganhou" : L.n < outro.n ? " perdeu" : " ganhou";
+      return el("div", { class: "lado" + classe },
+        el("span", { class: "letra", textContent: L.letra }),
+        el("div", { class: "opcao-texto", textContent: L.texto }),
+        revelado ? el("div", { class: "pct", textContent: `${pct}%` }) : null,
+        revelado ? el("div", { class: "quem-escolheu", textContent: L.quem.length ? L.quem.join(", ") : "Ninguém" }) : null);
+    };
+
+    alvo.replaceChildren(
+      el("div", { class: "dilema" }, cartao(A, B), cartao(B, A)),
+      el("p", { class: "rodape-dilema", textContent: revelado
+        ? (A.n === B.n && total ? "Empate." : `${total} ${total === 1 ? "voto" : "votos"}`)
+        : `${total} de ${Math.max(online, total)} já escolheram${votos.length ? `: ${votos.map((r) => r.nome).sort().join(", ")}` : ""}` }));
+  }
+
+  const reais = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+
+  function desenharNumero(alvo, a) {
+    const lista = Object.entries(respostas.porPessoa)
+      .map(([uid, v]) => ({ nome: nomeDe(uid), n: Number(v) }))
+      .filter((r) => r.nome && Number.isFinite(r.n))
+      .sort((x, y) => y.n - x.n || x.nome.localeCompare(y.nome));
+    const online = Object.values(jogadores).filter((p) => p.online).length;
+
+    if (!revelado) {
+      alvo.replaceChildren(el("div", { class: "aguardando" },
+        el("strong", { textContent: `${lista.length} de ${Math.max(online, lista.length)}` }),
+        "já responderam pelo celular",
+        lista.length ? el("ul", { class: "nomes" }, ...lista.map((r) => r.nome).sort().map((n) => el("li", { textContent: n }))) : null));
+      return;
+    }
+
+    const max = Math.max(1, ...lista.map((r) => r.n));
+    const soma = lista.reduce((s, r) => s + r.n, 0);
+    const media = lista.length ? soma / lista.length : 0;
+    const un = a.unidade || "";
+    const linhas = lista.map((r) => {
+      const barra = el("div", { class: "barra" }, el("span"));
+      requestAnimationFrame(() => requestAnimationFrame(() => (barra.firstChild.style.width = `${(r.n / max) * 100}%`)));
+      return el("li", { class: r.n === max && r.n > 0 ? "lider" : "" },
+        el("span", {}, r.n === max && r.n > 0 ? el("span", { class: "marca-texto riscar", textContent: r.nome }) : r.nome),
+        barra,
+        el("span", { class: "valor" }, `${r.n} ${un}`, a.valor ? el("small", { textContent: reais(r.n * a.valor) }) : null));
+    });
+
+    alvo.replaceChildren(el("div", { class: "multipla" },
+      lista.length ? el("ol", { class: "ranking" }, ...linhas) : el("p", { class: "vazio", textContent: "Ninguém respondeu." }),
+      el("div", { class: "lateral" },
+        el("div", { class: "grande", textContent: media.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) }),
+        el("p", { textContent: `${un} em média` }),
+        a.valor ? el("p", { textContent: `A turma toda faturaria ${reais(soma * a.valor)}.` }) : null)));
+  }
+
   function telaFim() {
     return el("div", { class: "fim" },
       el("h1", { class: "titulo-grande" }, el("span", { class: "marca-texto riscar", textContent: FIM.titulo })),
@@ -401,9 +496,12 @@
           estagio: p.estagio.nome,
           pergunta: a.titulo || a.pergunta || "Quem disse isso?",
           frase: a.frase || null,
-          opcoes: opcoesDe(a),
+          opcoes: a.tipo === "dilema" ? [a.a, a.b] : opcoesDe(a),
           itens: a.itens ? a.itens.map((x) => x.nome) : null,
           todas: a.todas ? a.todas - 1 : null,
+          unidade: a.unidade || null,
+          valor: a.valor || null,
+          maximo: a.maximo || null,
         },
       });
       pararRespostas = fb.ouvirRespostas(a.id, (r) => { respostas = r; desenharPlacar(); });

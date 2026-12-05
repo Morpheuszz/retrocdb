@@ -73,6 +73,14 @@
   .gabarito .ok b { color: var(--roxo); }
   .gabarito .nao { color: var(--roxo-suave); }
 
+  /* Dilema: dois botões grandes */
+  .opcoes.dilema .opcao { padding: 1.4em 1.2em; font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.3em; text-align: center; }
+  .opcoes.dilema .ou { text-align: center; color: var(--roxo-suave); font-style: italic; font-family: var(--fonte-titulo); }
+
+  /* Número */
+  .numero { font-family: var(--fonte-titulo); font-size: 2.2em; font-weight: 650; text-align: center; }
+  .calculo { text-align: center; color: var(--roxo-medio); margin: 0; }
+
   .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
   .espera h1 { font-size: 2.1em; }
   .resultado { font-size: 1.3em; }
@@ -153,7 +161,8 @@
     if (e.tela === "fim") return espera("", d.titulo || "Fim", "Obrigado por participar.");
     if (e.tela === "relacionar") return telaRelacionar();
     if (e.tela === "multipla") return telaMultipla();
-    if (e.tela === "votacao" || e.tela === "quem-disse") return telaVotacao();
+    if (e.tela === "numero") return telaNumero();
+    if (e.tela === "votacao" || e.tela === "quem-disse" || e.tela === "dilema") return telaVotacao();
     espera("", "Olha pra TV.");
   }
 
@@ -185,9 +194,53 @@
       };
       return b;
     });
+    const dilema = e.tela === "dilema";
+    if (dilema && botoes.length === 2) botoes.splice(1, 0, el("div", { class: "ou", textContent: "ou" }));
     $("tela").replaceChildren(...cabecalho,
-      el("div", { class: "opcoes" }, ...botoes),
+      el("div", { class: "opcoes" + (dilema ? " dilema" : "") }, ...botoes),
       el("p", { class: "apoio", textContent: minha ? "Voto registrado. Dá pra trocar até a TV revelar." : "Toque em uma opção." }),
+      erro);
+  }
+
+  // ---------- Número ----------
+  function telaNumero() {
+    const e = estado, d = e.dados || {};
+    const minha = minhas[e.id];
+    const un = d.unidade || "";
+    const reais = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+    const cabecalho = [el("p", { class: "rotulo", textContent: d.estagio || "" }), el("h1", { textContent: d.pergunta || "" })];
+
+    if (!e.aberto) {
+      const texto = minha != null
+        ? `Você disse ${minha} ${un}${d.valor ? `, ou seja, ${reais(Number(minha) * d.valor)}` : ""}.`
+        : "Você não respondeu.";
+      return $("tela").replaceChildren(...cabecalho,
+        el("p", { class: "resultado", textContent: texto }),
+        el("p", { class: "apoio", textContent: e.revelado ? "O ranking está na TV." : "Votação encerrada." }));
+    }
+
+    const campo = el("input", { type: "number", inputMode: "numeric", min: 0, max: d.maximo || 999, placeholder: "0", value: minha ?? "" });
+    campo.classList.add("numero");
+    const calculo = el("p", { class: "calculo" });
+    const atualizar = () => {
+      const n = Number(campo.value);
+      calculo.textContent = d.valor && campo.value !== "" && Number.isFinite(n) ? `= ${reais(n * d.valor)}` : "";
+    };
+    campo.oninput = atualizar; atualizar();
+
+    const erro = el("p", { class: "erro" });
+    const botao = el("button", { class: "botao", textContent: minha != null ? "Atualizar resposta" : "Enviar" });
+    botao.onclick = async () => {
+      const n = Math.floor(Number(campo.value));
+      if (campo.value === "" || !Number.isFinite(n) || n < 0 || n > (d.maximo || 999)) {
+        erro.textContent = `Digite um número de 0 a ${d.maximo || 999}.`; return;
+      }
+      try { await fb.responder(e.id, String(n)); minhas[e.id] = String(n); guardar("retro-respostas", minhas); desenhar(); }
+      catch { erro.textContent = "A votação já fechou."; }
+    };
+
+    $("tela").replaceChildren(...cabecalho, campo, calculo, botao,
+      el("p", { class: "apoio", textContent: minha != null ? `Resposta enviada: ${minha} ${un}. Dá pra mudar até a TV revelar.` : "" }),
       erro);
   }
 
