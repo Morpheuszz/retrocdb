@@ -1,0 +1,66 @@
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Familjen+Grotesk:wght@500;600;700&display=swap");
+
+:root {
+  --tinta: #24163f;       /* texto principal, roxo quase preto */
+  --roxo: #5a3e9e;        /* barra do sistema, botões */
+  --roxo-suave: #8a76c4;  /* textos secundários */
+  --lavanda: #eee9f8;     /* painéis */
+  --linha: #d9d0ec;       /* bordas */
+  --papel: #fcfbfe;       /* fundo */
+  --marca: #ffd54a;       /* marca-texto */
+
+  --fonte-titulo: "Familjen Grotesk", system-ui, sans-serif;
+  --fonte-texto: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+  line-height: 1.45;
+}
+
+h1, h2, h3 {
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+}
+
+:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; }
+
+/* Marca-texto: o traço amarelo atrás do texto.
+   .riscar faz ele "passar" da esquerda para a direita. */
+.marca-texto {
+  background-image: linear-gradient(var(--marca), var(--marca));
+  background-repeat: no-repeat;
+  background-position: 0 70%;
+  background-size: 100% 0.55em;
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+  border-radius: 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.marca-texto.riscar { animation: riscar 600ms cubic-bezier(.6, 0, .2, 1) both; }
+
+@keyframes riscar {
+  from { background-size: 0% 0.55em; }
+  to { background-size: 100% 0.55em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marca-texto.riscar { animation: none; }
+}

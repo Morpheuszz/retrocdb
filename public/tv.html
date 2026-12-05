@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEP Internato · TV</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  body { display: grid; grid-template-rows: auto 1fr auto; font-size: clamp(16px, 1.15vw, 24px); }
+
+  /* Barra do "sistema do hospital" */
+  .sistema {
+    display: flex; align-items: center; gap: 2.5em;
+    background: var(--roxo); color: #fff;
+    padding: 0.8em 2em;
+  }
+  .sistema .logo { font-family: var(--fonte-titulo); font-weight: 700; font-size: 1.25em; }
+  .sistema .logo span { color: var(--marca); }
+  .sistema .campo { display: flex; flex-direction: column; font-size: 0.85em; }
+  .sistema .campo small { opacity: 0.7; }
+  .sistema .campo strong { font-size: 1.1em; }
+  .sistema .conectados { margin-left: auto; display: flex; align-items: center; gap: 0.5em; }
+  .sistema .conectados i {
+    width: 0.65em; height: 0.65em; border-radius: 50%; background: var(--marca);
+  }
+
+  .corpo { display: grid; grid-template-columns: minmax(15em, 22%) 1fr; min-height: 0; }
+
+  /* Lista de internações (estágios) */
+  .internacoes { background: var(--lavanda); padding: 1.8em 1.4em; border-right: 1px solid var(--linha); overflow: auto; }
+  .internacoes h2 { font-size: 1em; color: var(--roxo); margin-bottom: 1em; }
+  .internacoes ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25em; }
+  .internacoes button {
+    width: 100%; text-align: left; background: transparent; color: var(--tinta);
+    padding: 0.7em 0.9em; border-radius: 0.5em; display: grid; gap: 0.1em;
+  }
+  .internacoes button small { color: var(--roxo-suave); }
+  .internacoes button:hover { background: #fff8; }
+  .internacoes li.atual button { background: #fff; box-shadow: inset 0.3em 0 0 var(--roxo); }
+  .internacoes li.feito button strong::after { content: " ✓"; color: var(--roxo); }
+
+  /* Palco */
+  main { padding: 3em 4em; overflow: auto; display: flex; flex-direction: column; }
+  .rotulo { color: var(--roxo-suave); font-size: 1em; margin: 0 0 0.6em; }
+  .titulo-grande { font-size: 3.2em; max-width: 22ch; }
+
+  /* Lobby */
+  .lobby { display: grid; grid-template-columns: auto 1fr; gap: 4em; align-items: center; flex: 1; }
+  .qr { background: #fff; padding: 1.2em; border-radius: 1em; border: 1px solid var(--linha); width: 17em; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .url { font-family: var(--fonte-titulo); font-size: 1.4em; margin: 1em 0 0; color: var(--roxo); }
+  .nomes { display: flex; flex-wrap: wrap; gap: 0.5em; margin-top: 1.8em; padding: 0; list-style: none; }
+  .nomes li { background: var(--lavanda); padding: 0.35em 0.9em; border-radius: 99em; }
+  .nomes li.off { opacity: 0.4; }
+  .vazio { color: var(--roxo-suave); margin-top: 1.8em; }
+
+  /* Evolução */
+  .evolucao { margin: 2.2em 0 0; padding: 0; list-style: none; display: grid; gap: 1.1em; max-width: 46em; }
+  .evolucao li { font-size: 1.5em; padding-left: 1em; border-left: 3px solid var(--linha); }
+  .evolucao li b { font-family: var(--fonte-titulo); color: var(--roxo); }
+
+  /* Votação */
+  .frase { font-family: var(--fonte-titulo); font-size: 3em; font-weight: 600; max-width: 24ch; margin: 0.4em 0 0; }
+  .frase::before { content: "“"; } .frase::after { content: "”"; }
+  .placar { margin-top: 2.5em; display: grid; gap: 0.9em; max-width: 52em; }
+  .linha-voto { display: grid; grid-template-columns: 9em 1fr 2.5em; align-items: center; gap: 1em; font-size: 1.3em; }
+  .barra { height: 1.1em; background: var(--lavanda); border-radius: 0.3em; overflow: hidden; }
+  .barra span { display: block; height: 100%; background: var(--roxo); transition: width 500ms ease; }
+  .vencedor .barra span { background: var(--marca); }
+  .linha-voto .n { text-align: right; font-family: var(--fonte-titulo); }
+  .aguardando { margin-top: 2.5em; font-size: 1.4em; }
+  .aguardando strong { font-family: var(--fonte-titulo); font-size: 2.2em; color: var(--roxo); display: block; }
+  .acertaram { margin-top: 2em; font-size: 1.2em; }
+
+  /* Alta */
+  .alta ol { margin: 2em 0 0; padding-left: 1.2em; display: grid; gap: 0.8em; font-size: 1.5em; max-width: 40em; }
+
+  /* Rodapé de controle */
+  .controles {
+    display: flex; align-items: center; gap: 0.6em; padding: 0.6em 2em;
+    border-top: 1px solid var(--linha); font-size: 0.8em; color: var(--roxo-suave);
+  }
+  .controles button { background: var(--lavanda); color: var(--tinta); padding: 0.45em 1em; border-radius: 0.4em; }
+  .controles button.principal { background: var(--roxo); color: #fff; }
+  .controles .dica { margin-left: auto; }
+  .controles .perigo { background: transparent; color: var(--roxo-suave); text-decoration: underline; }
+  .aviso { color: #a23; }
+</style>
+</head>
+<body>
+<header class="sistema">
+  <div class="logo">PEP <span>Internato</span></div>
+  <div class="campo"><small>Paciente</small><strong id="turma"></strong></div>
+  <div class="campo"><small>Internação atual</small><strong id="internacao">Admissão</strong></div>
+  <div class="conectados"><i></i><span id="n-online">0 conectados</span></div>
+</header>
+
+<div class="corpo">
+  <nav class="internacoes" aria-label="Estágios">
+    <h2>Internações</h2>
+    <ol id="lista"></ol>
+  </nav>
+  <main id="palco"></main>
+</div>
+
+<footer class="controles">
+  <button id="btn-voltar">Voltar</button>
+  <button id="btn-revelar">Revelar</button>
+  <button id="btn-avancar" class="principal">Avançar</button>
+  <span id="aviso" class="aviso"></span>
+  <span class="dica">Teclado: setas para navegar, R revela, F tela cheia</span>
+  <button id="btn-zerar" class="perigo">Zerar festa</button>
+</footer>
+
+<script type="module">
+  import * as fb from "./firebase.js";
+  import { TURMA, NOMES, ESTAGIOS, ALTA } from "./conteudo.js";
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...filhos) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) k === "class" ? (n.className = v) : (n[k] = v);
+    n.append(...filhos.filter((f) => f != null));
+    return n;
+  };
+
+  // ---------- Roteiro: a sequência de telas ----------
+  const passos = [{ tipo: "lobby" }];
+  for (const e of ESTAGIOS) {
+    passos.push({ tipo: "evolucao", estagio: e });
+    for (const a of e.atividades || []) passos.push({ tipo: a.tipo, estagio: e, atividade: a });
+  }
+  passos.push({ tipo: "alta" });
+
+  let indice = 0;
+  try { indice = Math.min(Number(localStorage.getItem("retro-passo")) || 0, passos.length - 1); } catch {}
+
+  let jogadores = {};
+  let respostas = { porPessoa: {}, contagem: {}, total: 0 };
+  let revelado = false;
+  let pararRespostas = null;
+
+  $("turma").textContent = TURMA;
+
+  // ---------- Conexão ----------
+  await fb.conectar();
+  try { await fb.virarHost(); }
+  catch (e) { $("aviso").textContent = "Outra TV já controla a festa. Apague config/host no console para trocar."; }
+
+  fb.ouvirJogadores((j) => {
+    jogadores = j;
+    const online = Object.values(j).filter((p) => p.online).length;
+    $("n-online").textContent = `${online} ${online === 1 ? "conectado" : "conectados"}`;
+    const p = passos[indice];
+    if (p.tipo === "lobby") desenharNomes();
+    else if (p.atividade) desenharPlacar();
+  });
+
+  // ---------- Lista lateral ----------
+  function desenharLista() {
+    const atual = passos[indice].estagio?.id;
+    const posAtual = ESTAGIOS.findIndex((e) => e.id === atual);
+    $("lista").replaceChildren(...ESTAGIOS.map((e, i) => {
+      const li = el("li", { class: e.id === atual ? "atual" : (posAtual > i || passos[indice].tipo === "alta") ? "feito" : "" });
+      const b = el("button", {}, el("strong", { textContent: e.nome }), el("small", { textContent: e.periodo || "" }));
+      b.onclick = () => irPara(passos.findIndex((p) => p.tipo === "evolucao" && p.estagio.id === e.id));
+      li.append(b);
+      return li;
+    }));
+    $("internacao").textContent =
+      passos[indice].tipo === "lobby" ? "Admissão" :
+      passos[indice].tipo === "alta" ? "Alta" : passos[indice].estagio.nome;
+  }
+
+  // ---------- Telas ----------
+  function opcoesDe(a) { return a.opcoes === "turma" || !a.opcoes ? NOMES : a.opcoes; }
+
+  function telaLobby() {
+    const url = location.origin + "/";
+    let qr = null;
+    if (typeof qrcode === "function") {
+      const q = qrcode(0, "M"); q.addData(url); q.make();
+      const n = q.getModuleCount();
+      let d = "";
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+      qr = el("div", { class: "qr" });
+      qr.innerHTML = `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code para entrar"><path d="${d}" fill="#24163f"/></svg>`;
+    }
+
+    return el("div", { class: "lobby" },
+      qr,
+      el("div", {},
+        el("p", { class: "rotulo", textContent: "Admissão da turma" }),
+        el("h1", { class: "titulo-grande", textContent: "Aponte a câmera do celular para o código e digite seu nome." }),
+        el("p", { class: "url", textContent: url.replace(/^https?:\/\//, "") }),
+        el("div", { id: "nomes" })));
+  }
+
+  function desenharNomes() {
+    const alvo = $("nomes"); if (!alvo) return;
+    const lista = Object.values(jogadores).sort((a, b) => a.nome.localeCompare(b.nome));
+    if (!lista.length) return alvo.replaceChildren(el("p", { class: "vazio", textContent: "Ninguém entrou ainda." }));
+    alvo.replaceChildren(el("ul", { class: "nomes" },
+      ...lista.map((p) => el("li", { class: p.online ? "" : "off", textContent: p.nome }))));
+  }
+
+  function telaEvolucao(e) {
+    return el("div", {},
+      el("p", { class: "rotulo", textContent: `Internação ${ESTAGIOS.indexOf(e) + 1} de ${ESTAGIOS.length}${e.periodo ? `, ${e.periodo}` : ""}` }),
+      el("h1", { class: "titulo-grande", textContent: e.nome }),
+      el("ul", { class: "evolucao" }, ...(e.evolucao || []).map((linha) => {
+        const m = linha.match(/^(D\d+:)\s*(.*)$/);
+        return m ? el("li", {}, el("b", { textContent: m[1] + " " }), m[2]) : el("li", { textContent: linha });
+      })));
+  }
+
+  function telaAtividade(p) {
+    const a = p.atividade;
+    const quemDisse = a.tipo === "quem-disse";
+    return el("div", {},
+      el("p", { class: "rotulo", textContent: `${p.estagio.nome}, ${quemDisse ? "quem disse isso?" : "votação"}` }),
+      quemDisse
+        ? el("p", { class: "frase", textContent: a.frase })
+        : el("h1", { class: "titulo-grande", textContent: a.pergunta }),
+      el("div", { id: "placar" }));
+  }
+
+  function desenharPlacar() {
+    const alvo = $("placar"); if (!alvo) return;
+    const a = passos[indice].atividade;
+    const online = Object.values(jogadores).filter((p) => p.online).length;
+
+    if (!revelado) {
+      const quem = Object.keys(respostas.porPessoa).map((uid) => jogadores[uid]?.nome).filter(Boolean).sort();
+      alvo.replaceChildren(el("div", { class: "aguardando" },
+        el("strong", { textContent: `${respostas.total} de ${Math.max(online, respostas.total)}` }),
+        "já responderam pelo celular",
+        quem.length ? el("ul", { class: "nomes" }, ...quem.map((n) => el("li", { textContent: n }))) : null));
+      return;
+    }
+
+    const opcoes = opcoesDe(a);
+    const max = Math.max(1, ...Object.values(respostas.contagem));
+    const certo = a.tipo === "quem-disse" ? a.resposta : null;
+    const linhas = [...opcoes]
+      .map((o) => ({ o, n: respostas.contagem[o] || 0 }))
+      .sort((x, y) => y.n - x.n);
+    const destaque = (o, n) => certo ? o === certo : n === max && n > 0;
+
+    alvo.replaceChildren(el("div", { class: "placar" }, ...linhas.map(({ o, n }) => {
+      const ganha = destaque(o, n);
+      const barra = el("div", { class: "barra" }, el("span"));
+      const linha = el("div", { class: "linha-voto" + (ganha ? " vencedor" : "") },
+        el("span", {}, ganha ? el("span", { class: "marca-texto riscar", textContent: o }) : o),
+        barra,
+        el("span", { class: "n", textContent: String(n) }));
+      requestAnimationFrame(() => (barra.firstChild.style.width = `${(n / max) * 100}%`));
+      return linha;
+    })));
+
+    if (certo) {
+      const acertaram = Object.entries(respostas.porPessoa)
+        .filter(([, v]) => v === certo).map(([uid]) => jogadores[uid]?.nome).filter(Boolean);
+      alvo.append(el("p", { class: "acertaram",
+        textContent: acertaram.length ? `Acertaram: ${acertaram.join(", ")}` : "Ninguém acertou." }));
+    }
+  }
+
+  function telaAlta() {
+    return el("div", { class: "alta" },
+      el("p", { class: "rotulo", textContent: TURMA }),
+      el("h1", { class: "titulo-grande" }, el("span", { class: "marca-texto riscar", textContent: ALTA.titulo })),
+      el("ol", {}, ...ALTA.orientacoes.map((t) => el("li", { textContent: t }))));
+  }
+
+  // ---------- Navegação ----------
+  async function irPara(i) {
+    if (i < 0 || i >= passos.length) return;
+    indice = i;
+    try { localStorage.setItem("retro-passo", String(i)); } catch {}
+    revelado = false;
+    respostas = { porPessoa: {}, contagem: {}, total: 0 };
+    if (pararRespostas) { pararRespostas(); pararRespostas = null; }
+
+    const p = passos[i];
+    desenharLista();
+    $("btn-revelar").disabled = !p.atividade;
+
+    const palco = $("palco");
+    if (p.tipo === "lobby") { palco.replaceChildren(telaLobby()); desenharNomes(); }
+    else if (p.tipo === "evolucao") palco.replaceChildren(telaEvolucao(p.estagio));
+    else if (p.tipo === "alta") palco.replaceChildren(telaAlta());
+    else palco.replaceChildren(telaAtividade(p));
+
+    // Avisa os celulares
+    if (p.tipo === "lobby") await fb.mudarTela({ tela: "lobby" });
+    else if (p.tipo === "evolucao") await fb.mudarTela({ tela: "estagio", dados: { estagio: p.estagio.nome } });
+    else if (p.tipo === "alta") await fb.mudarTela({ tela: "alta", dados: { titulo: ALTA.titulo } });
+    else {
+      const a = p.atividade;
+      await fb.mudarTela({
+        tela: a.tipo, id: a.id, aberto: true,
+        dados: { estagio: p.estagio.nome, pergunta: a.pergunta || "Quem disse isso?", frase: a.frase || null, opcoes: opcoesDe(a) },
+      });
+      pararRespostas = fb.ouvirRespostas(a.id, (r) => { respostas = r; desenharPlacar(); });
+      desenharPlacar();
+    }
+  }
+
+  async function revelar() {
+    const p = passos[indice];
+    if (!p.atividade || revelado) return;
+    revelado = true;
+    await fb.ajustarTela({ aberto: false, revelado: true, resposta: p.atividade.resposta || null });
+    desenharPlacar();
+  }
+
+  $("btn-avancar").onclick = () => irPara(indice + 1);
+  $("btn-voltar").onclick = () => irPara(indice - 1);
+  $("btn-revelar").onclick = revelar;
+  $("btn-zerar").onclick = async () => {
+    if (!confirm("Apagar jogadores, votos e voltar para a admissão?")) return;
+    await fb.zerarFesta(); irPara(0);
+  };
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.target.closest("input, textarea")) return;
+    if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") { ev.preventDefault(); irPara(indice + 1); }
+    else if (ev.key === "ArrowLeft" || ev.key === "PageUp") irPara(indice - 1);
+    else if (ev.key.toLowerCase() === "r") revelar();
+    else if (ev.key.toLowerCase() === "f") {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+
+  irPara(indice);
+</script>
+</body>
+</html>

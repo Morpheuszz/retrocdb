@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": "auth != null",
+    ".write": "auth != null && auth.uid === root.child('config/host').val()",
+
+    "config": {
+      "host": {
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+      }
+    },
+
+    "estado": {
+      ".validate": "newData.hasChild('tela')"
+    },
+
+    "jogadores": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.child('nome').isString() && newData.child('nome').val().length > 0 && newData.child('nome').val().length <= 30"
+      }
+    },
+
+    "respostas": {
+      "$atividade": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('estado/id').val() === $atividade && root.child('estado/aberto').val() === true",
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        }
+      }
+    },
+
+    "bingo": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        "$casa": {
+          ".validate": "newData.isBoolean() && $casa.matches(/^[0-9]{1,2}$/)"
+        }
+      }
+    }
+  }
+}

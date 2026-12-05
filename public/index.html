@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5a3e9e">
+<title>PEP Internato</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  body { font-size: 18px; display: flex; flex-direction: column; min-height: 100dvh; }
+
+  .topo {
+    background: var(--roxo); color: #fff; padding: 0.9em 1.2em;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .topo .logo { font-family: var(--fonte-titulo); font-weight: 700; }
+  .topo .logo span { color: var(--marca); }
+  .topo small { opacity: 0.8; }
+
+  main { flex: 1; padding: 1.6em 1.2em 2em; display: flex; flex-direction: column; gap: 1.2em; }
+  .rotulo { color: var(--roxo-suave); margin: 0; }
+  h1 { font-size: 1.7em; }
+  .frase { font-family: var(--fonte-titulo); font-size: 1.6em; font-weight: 600; margin: 0; }
+  .frase::before { content: "“"; } .frase::after { content: "”"; }
+  .apoio { margin: 0; color: var(--roxo-suave); }
+
+  input {
+    font: inherit; width: 100%; padding: 0.8em 1em; border-radius: 0.6em;
+    border: 2px solid var(--linha); background: #fff; color: var(--tinta);
+  }
+  input:focus { border-color: var(--roxo); outline: none; }
+
+  .botao {
+    width: 100%; padding: 0.9em 1em; border-radius: 0.6em;
+    background: var(--roxo); color: #fff; font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.05em;
+  }
+  .botao:disabled { opacity: 0.5; }
+
+  .opcoes { display: grid; gap: 0.6em; }
+  .opcao {
+    text-align: left; padding: 0.95em 1.1em; border-radius: 0.6em;
+    background: #fff; color: var(--tinta); border: 2px solid var(--linha); font-size: 1.05em;
+  }
+  .opcao[aria-pressed="true"] { border-color: var(--roxo); background: var(--lavanda); font-weight: 700; }
+  .opcao[aria-pressed="true"]::after { content: " ✓"; color: var(--roxo); }
+
+  .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
+  .espera h1 { font-size: 2em; }
+  .resultado { font-size: 1.3em; }
+  .erro { color: #a23; margin: 0; }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="logo">PEP <span>Internato</span></div>
+  <small id="eu"></small>
+</header>
+<main id="tela"></main>
+
+<script type="module">
+  import * as fb from "./firebase.js";
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...filhos) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) k === "class" ? (n.className = v) : (n[k] = v);
+    n.append(...filhos.filter((f) => f != null));
+    return n;
+  };
+  const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ?? padrao; } catch { return padrao; } };
+
+  let nome = ler("retro-nome", "");
+  let minhas = ler("retro-respostas", {});   // { atividadeId: valor }
+  let estado = { tela: "lobby" };
+
+  $("tela").replaceChildren(el("p", { class: "apoio", textContent: "Conectando…" }));
+  await fb.conectar();
+
+  if (nome) { await fb.entrar(nome); iniciar(); }
+  else telaNome();
+
+  function telaNome() {
+    const campo = el("input", { placeholder: "Seu nome", maxLength: 30, autocomplete: "given-name" });
+    const botao = el("button", { class: "botao", textContent: "Entrar" });
+    const erro = el("p", { class: "erro" });
+    const enviar = async () => {
+      const v = campo.value.trim();
+      if (!v) { erro.textContent = "Digite seu nome para entrar."; return; }
+      botao.disabled = true;
+      try { await fb.entrar(v); nome = v; guardar("retro-nome", v); iniciar(); }
+      catch { erro.textContent = "Não deu para entrar. Confira a internet e tente de novo."; botao.disabled = false; }
+    };
+    botao.onclick = enviar;
+    campo.onkeydown = (e) => e.key === "Enter" && enviar();
+    $("tela").replaceChildren(
+      el("p", { class: "rotulo", textContent: "Admissão" }),
+      el("h1", { textContent: "Como te chamam na turma?" }),
+      el("p", { class: "apoio", textContent: "É esse nome que vai aparecer na TV." }),
+      campo, botao, erro);
+    campo.focus();
+  }
+
+  function iniciar() {
+    $("eu").textContent = nome;
+    fb.ouvirEstado((e) => { estado = e; desenhar(); });
+  }
+
+  function espera(rotulo, titulo, apoio) {
+    $("tela").replaceChildren(el("div", { class: "espera" },
+      el("p", { class: "rotulo", textContent: rotulo }),
+      el("h1", { textContent: titulo }),
+      apoio ? el("p", { class: "apoio", textContent: apoio }) : null));
+  }
+
+  function desenhar() {
+    const e = estado, d = e.dados || {};
+    if (e.tela === "lobby" || e.tela === "espera") return espera("Admissão", "Você entrou.", "Agora olha pra TV.");
+    if (e.tela === "estagio") return espera("Internação atual", d.estagio || "", "Olha pra TV. A próxima votação aparece aqui.");
+    if (e.tela === "alta") return espera("Fim", d.titulo || "Alta hospitalar", "Obrigado por participar.");
+    if (e.tela === "votacao" || e.tela === "quem-disse") return telaAtividade();
+    espera("", "Olha pra TV.");
+  }
+
+  function telaAtividade() {
+    const e = estado, d = e.dados || {};
+    const quemDisse = e.tela === "quem-disse";
+    const minha = minhas[e.id];
+
+    const cabecalho = [
+      el("p", { class: "rotulo", textContent: `${d.estagio || ""}${quemDisse ? ", quem disse isso?" : ""}` }),
+      quemDisse ? el("p", { class: "frase", textContent: d.frase || "" }) : el("h1", { textContent: d.pergunta || "" }),
+    ];
+
+    if (e.revelado) {
+      let texto = "O resultado está na TV.";
+      if (quemDisse && e.resposta) texto = minha === e.resposta ? `Acertou! Foi ${e.resposta}.` : `Foi ${e.resposta}.${minha ? ` Você chutou ${minha}.` : ""}`;
+      return $("tela").replaceChildren(...cabecalho, el("p", { class: "resultado" },
+        quemDisse && minha === e.resposta ? el("span", { class: "marca-texto riscar", textContent: texto }) : texto));
+    }
+
+    if (!e.aberto) return $("tela").replaceChildren(...cabecalho, el("p", { class: "apoio", textContent: "Votação encerrada." }));
+
+    const erro = el("p", { class: "erro" });
+    const botoes = (d.opcoes || []).map((o) => {
+      const b = el("button", { class: "opcao", textContent: o });
+      b.setAttribute("aria-pressed", String(o === minha));
+      b.onclick = async () => {
+        try {
+          await fb.responder(e.id, o);
+          minhas[e.id] = o; guardar("retro-respostas", minhas); desenhar();
+        } catch { erro.textContent = "A votação já fechou."; }
+      };
+      return b;
+    });
+
+    $("tela").replaceChildren(...cabecalho,
+      el("div", { class: "opcoes" }, ...botoes),
+      el("p", { class: "apoio", textContent: minha ? "Voto registrado. Dá pra trocar até a TV revelar." : "Toque em uma opção." }),
+      erro);
+  }
+</script>
+</body>
+</html>
