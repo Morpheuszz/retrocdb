@@ -130,6 +130,20 @@
   .ranking .valor small { display: block; font-family: var(--fonte-texto); font-weight: 400; font-size: 0.7em; color: var(--roxo-suave); }
   .ranking li.lider .barra span { background: var(--marca); }
 
+  /* Destino: história + quem merece */
+  .destino { display: grid; grid-template-columns: 1fr 19em; gap: 3em; align-items: start; margin-top: 0.4em; }
+  .historia { font-family: var(--fonte-titulo); font-size: 1.55em; line-height: 1.5; max-width: 34em; margin: 1em 0 0; font-weight: 400; }
+  .merece { background: var(--lavanda); border-radius: 1em; padding: 1.4em 1.5em; }
+  .merece h3 { font-size: 1.25em; margin-bottom: 0.9em; }
+  .merece .grande { font-family: var(--fonte-titulo); font-size: 2.6em; font-weight: 650; color: var(--roxo); line-height: 1; }
+  .merece p { margin: 0.4em 0 0; }
+  .merece ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7em; }
+  .merece li { display: grid; grid-template-columns: 1fr auto; gap: 0.2em 0.8em; align-items: baseline; }
+  .merece li .nome-voto { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.2em; }
+  .merece li .barra { grid-column: 1 / -1; height: 0.5em; }
+  .merece li.lider .nome-voto { font-size: 2em; }
+  .merece li.lider .barra span { background: var(--marca); }
+
   .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .fim .titulo-grande { font-size: 6em; }
 
@@ -263,6 +277,15 @@
 
   function telaAtividade(p) {
     const a = p.atividade;
+    if (a.tipo === "destino") {
+      const destinos = p.estagio.atividades.filter((x) => x.tipo === "destino");
+      return el("div", { class: "destino" },
+        el("div", {},
+          el("p", { class: "rotulo", textContent: `${p.estagio.nome}, destino ${destinos.indexOf(a) + 1} de ${destinos.length}` }),
+          el("h1", { class: "titulo-grande compacto", textContent: a.titulo }),
+          el("p", { class: "historia", textContent: a.historia })),
+        el("div", { id: "placar" }));
+    }
     const titulo =
       a.tipo === "quem-disse" ? el("p", { class: "frase", textContent: `“${a.frase}”` }) :
       el("h1", { class: "titulo-grande" + (["relacionar", "multipla"].includes(a.tipo) || (a.pergunta || "").length > 80 ? " compacto" : ""), textContent: a.titulo || a.pergunta });
@@ -287,6 +310,7 @@
     if (a.tipo === "multipla") return desenharMultipla(alvo, a);
     if (a.tipo === "dilema") return desenharDilema(alvo, a);
     if (a.tipo === "numero") return desenharNumero(alvo, a);
+    if (a.tipo === "destino") return desenharDestino(alvo, a);
 
     const online = Object.values(jogadores).filter((p) => p.online).length;
     if (!revelado) {
@@ -460,6 +484,48 @@
         a.valor ? el("p", { textContent: `A turma toda faturaria ${reais(soma * a.valor)}.` }) : null)));
   }
 
+  // Nomes digitados: "pedro", "Pedro " e "Pédro" contam como o mesmo (ignora maiúscula, acento e espaços).
+  const chaveNome = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+  function desenharDestino(alvo, a) {
+    const votos = Object.entries(respostas.porPessoa).filter(([uid, v]) => nomeDe(uid) && chaveNome(v));
+    const online = Object.values(jogadores).filter((p) => p.online).length;
+
+    if (!revelado) {
+      alvo.replaceChildren(el("div", { class: "merece" },
+        el("h3", { textContent: "Quem merece esse destino?" }),
+        el("div", { class: "grande", textContent: `${votos.length} de ${Math.max(online, votos.length)}` }),
+        el("p", { textContent: "já escreveram um nome no celular" })));
+      return;
+    }
+
+    // Agrupa e, pra cada grupo, mostra a grafia mais usada
+    const grupos = new Map();
+    for (const [, v] of votos) {
+      const k = chaveNome(v);
+      const g = grupos.get(k) || { n: 0, grafias: {} };
+      g.n++; const nome = String(v).trim(); g.grafias[nome] = (g.grafias[nome] || 0) + 1;
+      grupos.set(k, g);
+    }
+    const lista = [...grupos.values()]
+      .map((g) => ({ n: g.n, nome: Object.entries(g.grafias).sort((x, y) => y[1] - x[1])[0][0] }))
+      .sort((x, y) => y.n - x.n || x.nome.localeCompare(y.nome))
+      .slice(0, 5);
+    const max = lista[0]?.n || 1;
+
+    alvo.replaceChildren(el("div", { class: "merece" },
+      el("h3", { textContent: "Quem merece esse destino" }),
+      lista.length ? el("ol", {}, ...lista.map((r) => {
+        const barra = el("div", { class: "barra" }, el("span"));
+        requestAnimationFrame(() => requestAnimationFrame(() => (barra.firstChild.style.width = `${(r.n / max) * 100}%`)));
+        const lider = r.n === max;
+        return el("li", { class: lider ? "lider" : "" },
+          el("span", { class: "nome-voto" }, lider ? el("span", { class: "marca-texto riscar", textContent: r.nome }) : r.nome),
+          el("span", { textContent: `${r.n} ${r.n === 1 ? "voto" : "votos"}` }),
+          barra);
+      })) : el("p", { textContent: "Ninguém votou." })));
+  }
+
   function telaFim() {
     return el("div", { class: "fim" },
       el("h1", { class: "titulo-grande" }, el("span", { class: "marca-texto riscar", textContent: FIM.titulo })),
@@ -502,6 +568,8 @@
           unidade: a.unidade || null,
           valor: a.valor || null,
           maximo: a.maximo || null,
+          titulo: a.tipo === "destino" ? a.titulo : null,
+          historia: a.historia || null,
         },
       });
       pararRespostas = fb.ouvirRespostas(a.id, (r) => { respostas = r; desenharPlacar(); });

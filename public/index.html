@@ -81,6 +81,10 @@
   .numero { font-family: var(--fonte-titulo); font-size: 2.2em; font-weight: 650; text-align: center; }
   .calculo { text-align: center; color: var(--roxo-medio); margin: 0; }
 
+  /* Destino */
+  .historia { font-family: var(--fonte-titulo); font-size: 1.05em; line-height: 1.55; margin: 0; }
+  .pergunta-destino { font-family: var(--fonte-titulo); font-weight: 650; font-size: 1.35em; margin: 0.4em 0 0; }
+
   .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
   .espera h1 { font-size: 2.1em; }
   .resultado { font-size: 1.3em; }
@@ -162,6 +166,7 @@
     if (e.tela === "relacionar") return telaRelacionar();
     if (e.tela === "multipla") return telaMultipla();
     if (e.tela === "numero") return telaNumero();
+    if (e.tela === "destino") return telaDestino();
     if (e.tela === "votacao" || e.tela === "quem-disse" || e.tela === "dilema") return telaVotacao();
     espera("", "Olha pra TV.");
   }
@@ -199,6 +204,42 @@
     $("tela").replaceChildren(...cabecalho,
       el("div", { class: "opcoes" + (dilema ? " dilema" : "") }, ...botoes),
       el("p", { class: "apoio", textContent: minha ? "Voto registrado. Dá pra trocar até a TV revelar." : "Toque em uma opção." }),
+      erro);
+  }
+
+  // ---------- Destino: escrever o nome de quem merece ----------
+  function telaDestino() {
+    const e = estado, d = e.dados || {};
+    const minha = minhas[e.id];
+    const cabecalho = [
+      el("p", { class: "rotulo", textContent: d.estagio || "" }),
+      el("h1", { textContent: d.titulo || "" }),
+      el("p", { class: "historia", textContent: d.historia || "" }),
+    ];
+
+    if (!e.aberto) {
+      return $("tela").replaceChildren(...cabecalho,
+        el("p", { class: "resultado", textContent: minha ? `Você votou em ${minha}.` : "Você não votou." }),
+        el("p", { class: "apoio", textContent: e.revelado ? "O resultado está na TV." : "Votação encerrada." }));
+    }
+
+    const campo = el("input", { placeholder: "Nome de quem merece", maxLength: 30, value: minha || "", autocomplete: "off" });
+    const erro = el("p", { class: "erro" });
+    const botao = el("button", { class: "botao", textContent: minha ? "Trocar voto" : "Votar" });
+    const enviar = async () => {
+      const v = campo.value.trim();
+      if (!v) { erro.textContent = "Escreva um nome."; return; }
+      botao.disabled = true;
+      try { await fb.responder(e.id, v); minhas[e.id] = v; guardar("retro-respostas", minhas); desenhar(); }
+      catch { erro.textContent = "A votação já fechou."; botao.disabled = false; }
+    };
+    botao.onclick = enviar;
+    campo.onkeydown = (ev) => ev.key === "Enter" && enviar();
+
+    $("tela").replaceChildren(...cabecalho,
+      el("p", { class: "pergunta-destino", textContent: "Quem merece esse destino?" }),
+      campo, botao,
+      el("p", { class: "apoio", textContent: minha ? `Seu voto: ${minha}. Dá pra trocar até a TV revelar.` : "Pode ser qualquer pessoa da festa." }),
       erro);
   }
 

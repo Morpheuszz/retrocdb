@@ -3,7 +3,8 @@
 
 export const TITULO = "Retrospectiva 2026";
 
-// Nomes que aparecem como opção nas votações com opcoes: "turma"
+// Lista de referência: vira as opções das votações com opcoes: "turma".
+// Qualquer pessoa pode entrar na festa e votar, mesmo fora dessa lista.
 export const NOMES = ["KC", "Trindas", "PP", "Pinto", "Pedo", "Dani", "Milas", "Dante", "Amanda", "Big"];
 
 // Cada estágio aparece na lista lateral da TV.
@@ -88,8 +89,33 @@ export const ESTAGIOS = [
     ],
   },
   {
-    id: "clinica", nome: "Clínica médica", periodo: "jul – ago",
-    atividades: [{ tipo: "votacao", id: "clinica-1", pergunta: "Quem escreveu a evolução mais longa?", opcoes: "turma" }],
+    id: "clinica",
+    nome: "Clínica médica",
+    periodo: "jul – ago",
+    // tipo "destino": a TV mostra a história e cada um DIGITA o nome de quem merece aquele fim
+    // (vale qualquer pessoa, não só os NOMES). Na revelação, nomes iguais são somados.
+    atividades: [
+      { tipo: "destino", id: "clinica-1", titulo: "O pesquisador",
+        historia: "Ele nunca confiou em médico, mas confiava em qualquer coisa que chegasse num grupo de WhatsApp com três emojis de alerta. Foi assim que descobriu que estatina causava demência e parou a dele no mesmo dia, sem avisar ninguém. Quando o colesterol bateu 310, explicou ao cardiologista, com toda a paciência, que LDL alto era uma invenção da indústria. Morreu de infarto aos 44 anos, ao vivo, no meio de uma live sobre os perigos da medicina tradicional. Foi o maior pico de audiência do canal." },
+      { tipo: "destino", id: "clinica-2", titulo: "O econômico",
+        historia: "Pra ele, todo gasto era desperdício, e remédio não era exceção. Começou partindo a losartana ao meio pra caixa durar o dobro. Depois passou a tomar um quarto. Depois, só nos dias em que \"sentia a pressão alta\", o que, segundo ele, quase nunca acontecia. Morreu de AVC na volta da farmácia, com a caixa nova ainda fechada e o cupom de desconto no bolso." },
+      { tipo: "destino", id: "clinica-3", titulo: "O maromba",
+        historia: "Vivia pro shape e dizia que exame de sangue era coisa de quem não treina. A rotina era whey, creatina, chá termogênico, quatro latas de energético por dia e treino de perna em jejum. Quando a urina ficou cor de Coca-Cola, ele comemorou: era o corpo eliminando toxinas. Era rabdomiólise. Os rins não voltaram e ele entrou em diálise, três vezes por semana, no horário do treino. Faltou a uma sessão pra não perder o treino de perna e morreu de hipercalemia no leg press, na terceira série." },
+      { tipo: "destino", id: "clinica-4", titulo: "O \"já melhorei\"",
+        historia: "Nunca terminou nada que começou: série, curso de inglês, faculdade de direito. Depois de seis meses tossindo, aceitou fazer o exame e saiu com o diagnóstico de tuberculose. No segundo mês de tratamento já se sentia ótimo e parou o remédio, porque ninguém precisa de seis meses de antibiótico. A tuberculose voltou multirresistente. Abandonou o segundo tratamento também e morreu na noite de réveillon, num quarto de isolamento, acenando pra família pelo vidro." },
+      { tipo: "destino", id: "clinica-5", titulo: "O \"só cerveja não conta\"",
+        historia: "Ele era a alma de qualquer festa e o último a ir embora de todas. Quando recebeu o diagnóstico de cirrose, fez a promessa solene de parar de beber. Parou com o destilado. A cerveja ficou, porque cerveja é basicamente água com cevada. Morreu de hemorragia por varizes de esôfago no open bar da própria formatura, bem na hora da valsa." },
+      { tipo: "destino", id: "clinica-6", titulo: "O hipocondríaco",
+        historia: "Tinha um app pra cada sinal vital e fazia check-up a cada três meses. Numa dessas, exigiu uma tomografia de corpo inteiro \"só pra garantir\", e apareceu um nódulo pulmonar de 3 milímetros. Nenhum médico indicou biópsia, então ele procurou até achar um cirurgião que topasse. Saiu do procedimento com pneumotórax e um dreno no peito. No terceiro dia, leu que dreno dá infecção e tirou o dele sozinho no banheiro. Morreu de pneumotórax hipertensivo antes de a enfermagem chegar. O laudo da biópsia saiu na semana seguinte: benigno." },
+      { tipo: "destino", id: "clinica-7", titulo: "O distraído",
+        historia: "Esquecia a chave, o aniversário dos amigos e, principalmente, se já tinha tomado o remédio. Numa manhã, não lembrava se tinha aplicado a insulina. Na dúvida, aplicou de novo, tomou um café preto sem comer nada e saiu de carro pra resolver umas coisas. A hipoglicemia veio no meio da avenida, e o carro bateu na única árvore do quarteirão. Morreu na hora. No banco do passageiro, a caneta de insulina ainda marcava a dose dobrada." },
+      { tipo: "destino", id: "clinica-8", titulo: "O autossuficiente",
+        historia: "Nunca pediu ajuda a ninguém e nunca leu uma orientação de alta até o fim. Anticoagulado com varfarina, resolveu carregar sozinho a própria mudança e acordou no dia seguinte com dor nas costas. Tomou ibuprofeno de oito em oito horas por uma semana, porque era só um anti-inflamatório. Chegou ao pronto-socorro com um hematoma retroperitoneal e um INR de 9, e precisou de quatro bolsas de sangue. Na alta, recusou a cadeira de rodas, recusou o elevador e foi descer a escada carregando a própria mala. Tropeçou no terceiro degrau. O Pedro, que estava no patamar, observou em silêncio enquanto ele rolava os dois lances inteiros até embaixo. Com o INR ainda nas alturas, o hematoma subdural fez o resto." },
+      { tipo: "destino", id: "clinica-9", titulo: "O natureba",
+        historia: "Era contra tudo o que vinha da indústria farmacêutica e a favor de tudo o que vinha num pote de vidro. Trocou os três anti-hipertensivos por chá de hibisco, alho em jejum e banho de lua. Mediu a pressão uma única vez, deu 220 por 130, e concluiu que o aparelho estava energeticamente desregulado. A aorta dissecou no meio da aula de yoga, durante a postura da montanha, e ele morreu na postura do cadáver." },
+      { tipo: "destino", id: "clinica-10", titulo: "O workaholic",
+        historia: "Há seis anos, a resposta dele pra qualquer coisa era \"depois do plantão eu vejo\". Ardência pra urinar: depois do plantão. Febre e dor lombar: depois do plantão. Calafrios no meio de uma evolução: uma dipirona, e o plantão seguiu. Terminou em urossepse, admitido na UTI do próprio hospital, no meio do próprio plantão, pelo colega (PP) que ele estava cobrindo. Morreu às 6h59, um minuto antes de o plantão acabar." },
+    ],
   },
   {
     id: "go", nome: "GO", periodo: "set – out",
