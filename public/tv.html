@@ -173,6 +173,13 @@
                             animation: surgir 500ms cubic-bezier(.2, .9, .3, 1.3) both; }
   .mural .nome-mural.novo small { color: var(--marca); }
 
+  /* Foto de criança */
+  .foto-rodada { display: grid; grid-template-columns: 1fr 19em; gap: 3em; flex: 1; min-height: 0; margin-top: 0.6em; }
+  .foto-rodada .moldura { min-height: 0; display: flex; align-items: center; justify-content: center;
+                          background: var(--lavanda); border-radius: 1.2em; padding: 1em; }
+  .foto-rodada img { max-width: 100%; max-height: 58vh; object-fit: contain; border-radius: 0.5em;
+                     box-shadow: 0 1em 2.5em rgba(28, 15, 51, 0.25); }
+
   .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .fim .titulo-grande { font-size: 6em; }
 
@@ -214,6 +221,9 @@
   import { TITULO, NOMES, ESTAGIOS, FIM } from "./conteudo.js";
 
   const $ = (id) => document.getElementById(id);
+  // Ignora itens vazios (null) em vez de escrever "null" na tela
+  const trocarFilhos = Element.prototype.replaceChildren;
+  Element.prototype.replaceChildren = function (...itens) { return trocarFilhos.apply(this, itens.filter((x) => x != null)); };
   const el = (tag, props = {}, ...filhos) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) k === "class" ? (n.className = v) : (n[k] = v);
@@ -306,6 +316,15 @@
 
   function telaAtividade(p) {
     const a = p.atividade;
+    if (a.tipo === "foto") {
+      const fotos = p.estagio.atividades.filter((x) => x.tipo === "foto");
+      return el("div", { style: "display:flex;flex-direction:column;flex:1;min-height:0" },
+        el("p", { class: "rotulo", textContent: `${p.estagio.nome}, foto ${fotos.indexOf(a) + 1} de ${fotos.length}` }),
+        el("h1", { class: "titulo-grande compacto", textContent: "Quem é esse bebê?" }),
+        el("div", { class: "foto-rodada" },
+          el("div", { class: "moldura" }, el("img", { src: a.foto, alt: `Foto ${fotos.indexOf(a) + 1}` })),
+          el("div", { id: "placar" })));
+    }
     if (a.tipo === "destino") {
       const destinos = p.estagio.atividades.filter((x) => x.tipo === "destino");
       return el("div", { class: "destino" },
@@ -346,7 +365,7 @@
     if (a.tipo === "multipla") return desenharMultipla(alvo, a);
     if (a.tipo === "dilema") return desenharDilema(alvo, a);
     if (a.tipo === "numero") return desenharNumero(alvo, a);
-    if (a.tipo === "destino") return desenharDestino(alvo, a);
+    if (a.tipo === "destino" || a.tipo === "foto") return desenharDestino(alvo, a);
     if (a.tipo === "cha") return desenharCha(alvo, a);
     if (a.tipo === "mural") return desenharMural(alvo, a);
 
@@ -531,9 +550,9 @@
 
     if (!revelado) {
       alvo.replaceChildren(el("div", { class: "merece" },
-        el("h3", { textContent: "Quem merece esse destino?" }),
+        el("h3", { textContent: a.tipo === "foto" ? "Quem é?" : "Quem merece esse destino?" }),
         el("div", { class: "grande", textContent: `${votos.length} de ${Math.max(online, votos.length)}` }),
-        el("p", { textContent: "já escreveram um nome no celular" })));
+        el("p", { textContent: a.tipo === "foto" ? "já deram um palpite no celular" : "já escreveram um nome no celular" })));
       return;
     }
 
@@ -552,7 +571,7 @@
     const max = lista[0]?.n || 1;
 
     alvo.replaceChildren(el("div", { class: "merece" },
-      el("h3", { textContent: "Quem merece esse destino" }),
+      el("h3", { textContent: a.tipo === "foto" ? "Palpites mais colocados" : "Quem merece esse destino" }),
       lista.length ? el("ol", {}, ...lista.map((r) => {
         const barra = el("div", { class: "barra" }, el("span"));
         requestAnimationFrame(() => requestAnimationFrame(() => (barra.firstChild.style.width = `${(r.n / max) * 100}%`)));
@@ -695,6 +714,8 @@
           titulo: a.tipo === "destino" ? a.titulo : null,
           historia: a.historia || null,
           instrucao: a.instrucao || null,
+          foto: a.foto || null,
+          numero: a.tipo === "foto" ? p.estagio.atividades.filter((x) => x.tipo === "foto").indexOf(a) + 1 : null,
         },
       });
       pararRespostas = fb.ouvirRespostas(a.id, (r) => { respostas = r; desenharPlacar(); });

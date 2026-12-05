@@ -133,8 +133,26 @@ export const ESTAGIOS = [
     ],
   },
   {
-    id: "pediatria", nome: "Pediatria", periodo: "out – nov",
-    atividades: [{ tipo: "votacao", id: "pedi-1", pergunta: "Quem mais apanhou de paciente?", opcoes: "turma" }],
+    id: "pediatria",
+    nome: "Pediatria",
+    periodo: "out – nov",
+    // tipo "foto": foto de criança de alguém da turma; cada um digita quem acha que é.
+    // A TV mostra os palpites mais votados, sem revelar a resposta.
+    atividades: [
+      { tipo: "foto", id: "pedi-foto-01", foto: "fotos/foto-01.jpg" },
+      { tipo: "foto", id: "pedi-foto-02", foto: "fotos/foto-02.jpg" },
+      { tipo: "foto", id: "pedi-foto-03", foto: "fotos/foto-03.jpg" },
+      { tipo: "foto", id: "pedi-foto-04", foto: "fotos/foto-04.jpg" },
+      { tipo: "foto", id: "pedi-foto-05", foto: "fotos/foto-05.jpg" },
+      { tipo: "foto", id: "pedi-foto-06", foto: "fotos/foto-06.jpg" },
+      { tipo: "foto", id: "pedi-foto-07", foto: "fotos/foto-07.jpg" },
+      { tipo: "foto", id: "pedi-foto-08", foto: "fotos/foto-08.jpg" },
+      { tipo: "foto", id: "pedi-foto-09", foto: "fotos/foto-09.jpg" },
+      { tipo: "foto", id: "pedi-foto-10", foto: "fotos/foto-10.jpg" },
+      { tipo: "foto", id: "pedi-foto-11", foto: "fotos/foto-11.jpg" },
+      { tipo: "foto", id: "pedi-foto-12", foto: "fotos/foto-12.jpg" },
+      { tipo: "foto", id: "pedi-foto-13", foto: "fotos/foto-13.jpg" },
+    ],
   },
   {
     id: "cirurgia", nome: "Cirurgia", periodo: "nov – dez",

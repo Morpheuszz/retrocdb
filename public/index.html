@@ -95,6 +95,8 @@
   .lista-nomes span { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.1em; }
   .lista-nomes button { background: var(--lavanda); color: var(--roxo); border-radius: 0.4em; padding: 0.4em 0.7em; }
 
+  .foto-bebe { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 0.7em; background: var(--lavanda); }
+
   .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
   .espera h1 { font-size: 2.1em; }
   .resultado { font-size: 1.3em; }
@@ -112,6 +114,9 @@
   import * as fb from "./firebase.js";
 
   const $ = (id) => document.getElementById(id);
+  // Ignora itens vazios (null) em vez de escrever "null" na tela
+  const trocarFilhos = Element.prototype.replaceChildren;
+  Element.prototype.replaceChildren = function (...itens) { return trocarFilhos.apply(this, itens.filter((x) => x != null)); };
   const el = (tag, props = {}, ...filhos) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) k === "class" ? (n.className = v) : (n[k] = v);
@@ -176,7 +181,7 @@
     if (e.tela === "relacionar") return telaRelacionar();
     if (e.tela === "multipla") return telaMultipla();
     if (e.tela === "numero") return telaNumero();
-    if (e.tela === "destino" || e.tela === "cha") return telaDestino();
+    if (e.tela === "destino" || e.tela === "cha" || e.tela === "foto") return telaDestino();
     if (e.tela === "mural") return telaMural();
     if (e.tela === "votacao" || e.tela === "quem-disse" || e.tela === "dilema") return telaVotacao();
     espera("", "Olha pra TV.");
@@ -222,8 +227,13 @@
   function telaDestino() {
     const e = estado, d = e.dados || {};
     const minha = minhas[e.id];
-    const cha = e.tela === "cha";
-    const cabecalho = cha
+    const cha = e.tela === "cha" || e.tela === "foto";
+    const foto = e.tela === "foto";
+    const cabecalho = foto
+      ? [el("p", { class: "rotulo", textContent: `${d.estagio || ""}, foto ${d.numero || ""}` }),
+         el("h1", { textContent: "Quem é esse bebê?" }),
+         el("img", { class: "foto-bebe", src: d.foto || "", alt: "Foto de criança" })]
+      : cha
       ? [el("p", { class: "rotulo", textContent: "Chá revelação" }), el("h1", { textContent: d.pergunta || "" })]
       : [
           el("p", { class: "rotulo", textContent: d.estagio || "" }),
@@ -251,7 +261,7 @@
     campo.onkeydown = (ev) => ev.key === "Enter" && enviar();
 
     $("tela").replaceChildren(...cabecalho,
-      cha ? null : el("p", { class: "pergunta-destino", textContent: "Quem merece esse destino?" }),
+      ...(cha ? [] : [el("p", { class: "pergunta-destino", textContent: "Quem merece esse destino?" })]),
       campo, botao,
       el("p", { class: "apoio", textContent: minha ? `Seu voto: ${minha}. Dá pra trocar até a TV revelar.` : "Pode ser qualquer pessoa da festa." }),
       erro);
