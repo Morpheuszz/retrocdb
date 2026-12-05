@@ -24,7 +24,7 @@
       "$atividade": {
         "$uid": {
           ".write": "auth != null && auth.uid === $uid && root.child('estado/id').val() === $atividade && root.child('estado/aberto').val() === true",
-          ".validate": "newData.isString() && newData.val().length <= 100"
+          ".validate": "newData.isString() && newData.val().length <= 500"
         }
       }
     },

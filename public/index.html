@@ -85,6 +85,16 @@
   .historia { font-family: var(--fonte-titulo); font-size: 1.05em; line-height: 1.55; margin: 0; }
   .pergunta-destino { font-family: var(--fonte-titulo); font-weight: 650; font-size: 1.35em; margin: 0.4em 0 0; }
 
+  /* Mural */
+  .linha-add { display: flex; gap: 0.5em; }
+  .linha-add input { flex: 1; }
+  .linha-add .botao { width: auto; padding: 0.8em 1.1em; }
+  .lista-nomes { display: grid; gap: 0.45em; }
+  .lista-nomes div { display: flex; justify-content: space-between; align-items: center; gap: 0.8em;
+                     background: #fff; border: 2px solid var(--linha); border-radius: 0.6em; padding: 0.5em 0.6em 0.5em 1em; }
+  .lista-nomes span { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.1em; }
+  .lista-nomes button { background: var(--lavanda); color: var(--roxo); border-radius: 0.4em; padding: 0.4em 0.7em; }
+
   .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
   .espera h1 { font-size: 2.1em; }
   .resultado { font-size: 1.3em; }
@@ -166,7 +176,8 @@
     if (e.tela === "relacionar") return telaRelacionar();
     if (e.tela === "multipla") return telaMultipla();
     if (e.tela === "numero") return telaNumero();
-    if (e.tela === "destino") return telaDestino();
+    if (e.tela === "destino" || e.tela === "cha") return telaDestino();
+    if (e.tela === "mural") return telaMural();
     if (e.tela === "votacao" || e.tela === "quem-disse" || e.tela === "dilema") return telaVotacao();
     espera("", "Olha pra TV.");
   }
@@ -211,19 +222,22 @@
   function telaDestino() {
     const e = estado, d = e.dados || {};
     const minha = minhas[e.id];
-    const cabecalho = [
-      el("p", { class: "rotulo", textContent: d.estagio || "" }),
-      el("h1", { textContent: d.titulo || "" }),
-      el("p", { class: "historia", textContent: d.historia || "" }),
-    ];
+    const cha = e.tela === "cha";
+    const cabecalho = cha
+      ? [el("p", { class: "rotulo", textContent: "Chá revelação" }), el("h1", { textContent: d.pergunta || "" })]
+      : [
+          el("p", { class: "rotulo", textContent: d.estagio || "" }),
+          el("h1", { textContent: d.titulo || "" }),
+          el("p", { class: "historia", textContent: d.historia || "" }),
+        ];
 
     if (!e.aberto) {
       return $("tela").replaceChildren(...cabecalho,
-        el("p", { class: "resultado", textContent: minha ? `Você votou em ${minha}.` : "Você não votou." }),
+        el("p", { class: "resultado", textContent: minha ? `${cha ? "Seu palpite" : "Você votou em"}: ${minha}.`.replace("em:", "em") : "Você não votou." }),
         el("p", { class: "apoio", textContent: e.revelado ? "O resultado está na TV." : "Votação encerrada." }));
     }
 
-    const campo = el("input", { placeholder: "Nome de quem merece", maxLength: 30, value: minha || "", autocomplete: "off" });
+    const campo = el("input", { placeholder: cha ? "Seu palpite" : "Nome de quem merece", maxLength: 30, value: minha || "", autocomplete: "off" });
     const erro = el("p", { class: "erro" });
     const botao = el("button", { class: "botao", textContent: minha ? "Trocar voto" : "Votar" });
     const enviar = async () => {
@@ -237,10 +251,57 @@
     campo.onkeydown = (ev) => ev.key === "Enter" && enviar();
 
     $("tela").replaceChildren(...cabecalho,
-      el("p", { class: "pergunta-destino", textContent: "Quem merece esse destino?" }),
+      cha ? null : el("p", { class: "pergunta-destino", textContent: "Quem merece esse destino?" }),
       campo, botao,
       el("p", { class: "apoio", textContent: minha ? `Seu voto: ${minha}. Dá pra trocar até a TV revelar.` : "Pode ser qualquer pessoa da festa." }),
       erro);
+  }
+
+  // ---------- Mural: mandar vários nomes ----------
+  // A resposta vai pro banco como uma lista em JSON: ["Kevin", "Rhuan Pablo"]
+  function telaMural() {
+    const e = estado, d = e.dados || {};
+    let lista = [];
+    try { lista = JSON.parse(minhas[e.id] || "[]"); } catch {}
+    const cabecalho = [el("p", { class: "rotulo", textContent: d.estagio || "" }), el("h1", { textContent: d.pergunta || "" })];
+    const listaVisual = () => el("div", { class: "lista-nomes" }, ...lista.map((n, i) => {
+      const remover = el("button", { textContent: "Tirar", "aria-label": `Tirar ${n}` });
+      remover.onclick = () => salvar(lista.filter((_, j) => j !== i));
+      return el("div", {}, el("span", { textContent: n }), e.aberto ? remover : null);
+    }));
+
+    if (!e.aberto) {
+      return $("tela").replaceChildren(...cabecalho,
+        el("p", { class: "apoio", textContent: lista.length ? "Os nomes estão saindo na TV. Os seus:" : "Você não mandou nenhum nome." }),
+        listaVisual());
+    }
+
+    const erro = el("p", { class: "erro" });
+    async function salvar(nova) {
+      const texto = JSON.stringify(nova);
+      if (texto.length > 500) { erro.textContent = "Chegou no limite de nomes."; return; }
+      try { await fb.responder(e.id, texto); minhas[e.id] = texto; guardar("retro-respostas", minhas); desenhar(); }
+      catch { erro.textContent = "Não deu pra salvar. A TV pode já ter começado a revelar."; }
+    }
+
+    const campo = el("input", { placeholder: "Um nome", maxLength: 40, autocomplete: "off" });
+    const botao = el("button", { class: "botao", textContent: "Adicionar" });
+    const adicionar = () => {
+      const v = campo.value.trim();
+      if (!v) return;
+      if (lista.some((n) => n.toLowerCase() === v.toLowerCase())) { erro.textContent = "Esse você já mandou."; return; }
+      salvar([...lista, v]).then(() => { const c = document.querySelector(".linha-add input"); c && c.focus(); });
+    };
+    botao.onclick = adicionar;
+    campo.onkeydown = (ev) => ev.key === "Enter" && adicionar();
+
+    $("tela").replaceChildren(...cabecalho,
+      d.instrucao ? el("p", { class: "apoio", textContent: d.instrucao }) : null,
+      el("div", { class: "linha-add" }, campo, botao),
+      erro,
+      lista.length ? el("p", { class: "apoio", textContent: `${lista.length} ${lista.length === 1 ? "nome enviado" : "nomes enviados"}` }) : null,
+      listaVisual());
+    campo.focus();
   }
 
   // ---------- Número ----------

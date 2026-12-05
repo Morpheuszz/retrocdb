@@ -144,6 +144,35 @@
   .merece li.lider .nome-voto { font-size: 2em; }
   .merece li.lider .barra span { background: var(--marca); }
 
+  /* Chá revelação */
+  .cha { margin-top: 1.6em; flex: 1; min-height: 20em; position: relative; overflow: hidden;
+         border-radius: 1.4em; background: var(--lavanda); display: grid; place-items: center; text-align: center; }
+  .cha .balao { font-family: var(--fonte-titulo); font-size: 9em; font-weight: 700; color: var(--roxo); line-height: 1; }
+  .cha .contagem { font-size: 1.4em; color: var(--roxo-medio); margin-top: 0.4em; }
+  .cha.revelado { background: var(--roxo); color: #fff; }
+  .cha .e { font-family: var(--fonte-titulo); font-style: italic; font-size: 2em; color: #cbbfe6; }
+  .cha .nome-cha { font-family: var(--fonte-titulo); font-weight: 700; font-size: 7.5em; line-height: 1; color: var(--marca);
+                   animation: surgir 900ms 500ms cubic-bezier(.2, .9, .3, 1.3) both; }
+  .cha .depois { margin-top: 1em; font-size: 1.2em; color: #cbbfe6; animation: surgir 600ms 1200ms ease both; }
+  .cha .conteudo { position: relative; z-index: 2; padding: 0 1em; }
+  .fumaca { position: absolute; border-radius: 50%; filter: blur(30px); opacity: 0; z-index: 1;
+            animation: fumaca 2.6s ease-out forwards; }
+  .confete { position: absolute; top: -5%; width: 0.6em; height: 1.1em; border-radius: 0.1em; z-index: 3;
+             animation: cair linear forwards; }
+  @keyframes surgir { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+  @keyframes fumaca { 0% { opacity: 0; transform: scale(0.2); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: scale(2.6); } }
+  @keyframes cair { to { transform: translateY(60em) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) { .fumaca, .confete { display: none; } .cha .nome-cha, .cha .depois { animation: none; } }
+
+  /* Mural de nomes */
+  .mural { margin-top: 1.6em; display: flex; flex-wrap: wrap; gap: 0.8em; align-content: flex-start; align-items: center; }
+  .mural .nome-mural { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.6em; background: #fff;
+                       border: 1px solid var(--linha); padding: 0.35em 0.8em; border-radius: 0.6em; }
+  .mural .nome-mural small { font-family: var(--fonte-texto); font-size: 0.55em; color: var(--roxo-suave); margin-left: 0.4em; }
+  .mural .nome-mural.novo { background: var(--roxo); color: #fff; border-color: var(--roxo); font-size: 2.6em;
+                            animation: surgir 500ms cubic-bezier(.2, .9, .3, 1.3) both; }
+  .mural .nome-mural.novo small { color: var(--marca); }
+
   .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .fim .titulo-grande { font-size: 6em; }
 
@@ -294,7 +323,14 @@
       const dilemas = p.estagio.atividades.filter((x) => ["dilema", "numero"].includes(x.tipo));
       rotulo = `${p.estagio.nome}, ${dilemas.indexOf(a) + 1} de ${dilemas.length}`;
     }
-    return el("div", {}, el("p", { class: "rotulo", textContent: rotulo }), titulo, el("div", { id: "placar" }));
+    if (a.tipo === "cha") {
+      const chas = p.estagio.atividades.filter((x) => x.tipo === "cha");
+      rotulo = `Chá revelação, ${chas.indexOf(a) + 1} de ${chas.length}`;
+    }
+    const ocupaTudo = ["cha"].includes(a.tipo);
+    return el("div", { style: ocupaTudo ? "display:flex;flex-direction:column;flex:1" : "" },
+      el("p", { class: "rotulo", textContent: rotulo }), titulo,
+      el("div", { id: "placar", style: ocupaTudo ? "display:flex;flex-direction:column;flex:1" : "" }));
   }
 
   // Resposta do "relacionar" vem como "3,0,-,9,…": índice do nome escolhido para cada item.
@@ -311,6 +347,8 @@
     if (a.tipo === "dilema") return desenharDilema(alvo, a);
     if (a.tipo === "numero") return desenharNumero(alvo, a);
     if (a.tipo === "destino") return desenharDestino(alvo, a);
+    if (a.tipo === "cha") return desenharCha(alvo, a);
+    if (a.tipo === "mural") return desenharMural(alvo, a);
 
     const online = Object.values(jogadores).filter((p) => p.online).length;
     if (!revelado) {
@@ -526,6 +564,92 @@
       })) : el("p", { textContent: "Ninguém votou." })));
   }
 
+  // Agrupa nomes digitados e devolve [{nome, n}] do mais votado pro menos
+  function agruparNomes(valores) {
+    const grupos = new Map();
+    for (const v of valores) {
+      const k = chaveNome(v); if (!k) continue;
+      const g = grupos.get(k) || { n: 0, grafias: {} };
+      g.n++; const nome = String(v).trim(); g.grafias[nome] = (g.grafias[nome] || 0) + 1;
+      grupos.set(k, g);
+    }
+    return [...grupos.entries()]
+      .map(([k, g]) => ({ k, n: g.n, nome: Object.entries(g.grafias).sort((x, y) => y[1] - x[1])[0][0] }))
+      .sort((x, y) => y.n - x.n || x.nome.localeCompare(y.nome));
+  }
+
+  let chaAnimado = false;   // a fumaça e o confete só tocam uma vez por revelação
+
+  function desenharCha(alvo, a) {
+    const votos = Object.entries(respostas.porPessoa).filter(([uid, v]) => nomeDe(uid) && chaveNome(v)).map(([, v]) => v);
+    const online = Object.values(jogadores).filter((p) => p.online).length;
+    const caixa = el("div", { class: "cha" + (revelado ? " revelado" : "") });
+
+    if (!revelado) {
+      chaAnimado = false;
+      caixa.append(el("div", { class: "conteudo" },
+        el("div", { class: "balao", textContent: "?" }),
+        el("div", { class: "contagem", textContent: `${votos.length} de ${Math.max(online, votos.length)} palpites` })));
+      return alvo.replaceChildren(caixa);
+    }
+
+    const lista = agruparNomes(votos);
+    const topo = lista[0]?.n || 0;
+    const vencedores = lista.filter((r) => r.n === topo).map((r) => r.nome);
+    const resto = lista.filter((r) => r.n < topo).slice(0, 4);
+    const nome = el("div", { class: "nome-cha", textContent: vencedores.length ? vencedores.join(" e ") : "ninguém" });
+    const depois = el("div", { class: "depois", textContent: topo
+      ? `${topo} ${topo === 1 ? "palpite" : "palpites"}${resto.length ? `. Depois: ${resto.map((r) => `${r.nome} (${r.n})`).join(", ")}` : ""}`
+      : "" });
+    caixa.append(el("div", { class: "conteudo" }, el("div", { class: "e", textContent: vencedores.length > 1 ? "São…" : "É…" }), nome, depois));
+
+    if (!chaAnimado) {
+      chaAnimado = true;
+      const cores = ["#ffd23f", "#8b7bb3", "#ffe58a", "#5b3d99", "#ffffff"];
+      for (let i = 0; i < 9; i++) {
+        const tam = 10 + Math.random() * 14;
+        const f = el("div", { class: "fumaca" });
+        Object.assign(f.style, {
+          width: `${tam}em`, height: `${tam}em`, left: `${Math.random() * 90 - 10}%`, top: `${Math.random() * 80 - 10}%`,
+          background: `radial-gradient(circle, ${i % 2 ? "#ffd23f" : "#8b7bb3"} 0%, transparent 70%)`,
+          animationDelay: `${i * 90}ms`,
+        });
+        caixa.append(f);
+      }
+      for (let i = 0; i < 70; i++) {
+        const c = el("div", { class: "confete" });
+        Object.assign(c.style, {
+          left: `${Math.random() * 100}%`, background: cores[i % cores.length],
+          animationDuration: `${2.5 + Math.random() * 2.5}s`, animationDelay: `${300 + Math.random() * 900}ms`,
+        });
+        caixa.append(c);
+      }
+    } else {
+      nome.style.animation = "none"; depois.style.animation = "none";
+    }
+    alvo.replaceChildren(caixa);
+  }
+
+  // Mural: cada resposta é uma lista de nomes em JSON. A ordem de revelação é sorteada e congelada no 1º "revelar".
+  let muralOrdem = null;
+  const lerLista = (s) => { try { const x = JSON.parse(s); return Array.isArray(x) ? x.filter((n) => typeof n === "string") : []; } catch { return []; } };
+
+  function desenharMural(alvo, a) {
+    if (revelados === 0) {
+      const autores = Object.entries(respostas.porPessoa).filter(([uid]) => nomeDe(uid));
+      const grupos = agruparNomes(autores.flatMap(([, s]) => lerLista(s)));
+      alvo.replaceChildren(el("div", { class: "aguardando" },
+        el("strong", { textContent: `${grupos.length} ${grupos.length === 1 ? "nome" : "nomes"}` }),
+        `enviados por ${autores.length} ${autores.length === 1 ? "pessoa" : "pessoas"}`));
+      return;
+    }
+    const mostrados = muralOrdem.slice(0, revelados);
+    alvo.replaceChildren(el("div", { class: "mural" }, ...mostrados.map((r, i) =>
+      el("div", { class: "nome-mural" + (i === revelados - 1 && revelados < muralOrdem.length + 1 ? " novo" : "") },
+        r.nome, r.n > 1 ? el("small", { textContent: `×${r.n}` }) : null))),
+      el("p", { class: "progresso", textContent: `${revelados} de ${muralOrdem.length}` }));
+  }
+
   function telaFim() {
     return el("div", { class: "fim" },
       el("h1", { class: "titulo-grande" }, el("span", { class: "marca-texto riscar", textContent: FIM.titulo })),
@@ -537,7 +661,7 @@
     if (i < 0 || i >= passos.length) return;
     indice = i;
     try { localStorage.setItem("retro-passo", String(i)); } catch {}
-    revelado = false; revelados = 0;
+    revelado = false; revelados = 0; muralOrdem = null;
     respostas = { porPessoa: {}, contagem: {}, total: 0 };
     if (pararRespostas) { pararRespostas(); pararRespostas = null; }
 
@@ -570,6 +694,7 @@
           maximo: a.maximo || null,
           titulo: a.tipo === "destino" ? a.titulo : null,
           historia: a.historia || null,
+          instrucao: a.instrucao || null,
         },
       });
       pararRespostas = fb.ouvirRespostas(a.id, (r) => { respostas = r; desenharPlacar(); });
@@ -580,6 +705,17 @@
   async function revelar(tudo = false) {
     const p = passos[indice];
     if (!p.atividade) return;
+    if (p.atividade.tipo === "mural") {
+      if (!muralOrdem) {
+        const todos = Object.entries(respostas.porPessoa).filter(([uid]) => nomeDe(uid)).flatMap(([, s]) => lerLista(s));
+        muralOrdem = agruparNomes(todos).map((r) => ({ ...r, s: Math.random() })).sort((x, y) => x.s - y.s);
+        await fb.ajustarTela({ aberto: false });
+      }
+      if (!muralOrdem.length || revelados >= muralOrdem.length) return;
+      revelados = tudo ? muralOrdem.length : revelados + 1;
+      if (revelados >= muralOrdem.length) await fb.ajustarTela({ revelado: true });
+      return desenharPlacar();
+    }
     if (["relacionar", "multipla"].includes(p.atividade.tipo)) {
       const n = (p.atividade.itens || p.atividade.opcoes).length;
       if (revelados >= n) return;

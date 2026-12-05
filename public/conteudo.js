@@ -118,8 +118,19 @@ export const ESTAGIOS = [
     ],
   },
   {
-    id: "go", nome: "GO", periodo: "set – out",
-    atividades: [{ tipo: "votacao", id: "go-1", pergunta: "Quem dormiu mais no conforto?", opcoes: "turma" }],
+    id: "go",
+    nome: "GO",
+    periodo: "set – out",
+    atividades: [
+      // tipo "cha": cada um digita um nome; a revelação é estilo chá revelação
+      { tipo: "cha", id: "go-cha-1", pergunta: "Quem vai ter o primeiro filho?" },
+      { tipo: "cha", id: "go-cha-2", pergunta: "Quem vai casar primeiro?" },
+      { tipo: "cha", id: "go-cha-3", pergunta: "Quem vai ter um filho sem planejar?" },
+      { tipo: "cha", id: "go-cha-4", pergunta: "Quem vai ser o primeiro a se divorciar?" },
+      // tipo "mural": cada um manda quantos nomes quiser; a TV revela um por um, sem dizer quem mandou
+      { tipo: "mural", id: "go-nomes", pergunta: "Os piores nomes pra dar pro seu filho",
+        instrucao: "Escreva quantos nomes quiser. Ninguém vai saber quem mandou." },
+    ],
   },
   {
     id: "pediatria", nome: "Pediatria", periodo: "out – nov",
