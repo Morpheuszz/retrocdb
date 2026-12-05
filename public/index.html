@@ -3,25 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#5a3e9e">
-<title>PEP Internato</title>
+<meta name="theme-color" content="#351a66">
+<title>Retrospectiva</title>
 <link rel="stylesheet" href="estilo.css">
 <style>
-  body { font-size: 18px; display: flex; flex-direction: column; min-height: 100dvh; }
+  body { font-size: 17px; display: flex; flex-direction: column; min-height: 100dvh; }
 
   .topo {
     background: var(--roxo); color: #fff; padding: 0.9em 1.2em;
     display: flex; justify-content: space-between; align-items: center;
   }
-  .topo .logo { font-family: var(--fonte-titulo); font-weight: 700; }
-  .topo .logo span { color: var(--marca); }
+  .topo .logo { font-family: var(--fonte-titulo); font-weight: 600; font-style: italic; font-size: 1.1em; }
   .topo small { opacity: 0.8; }
 
-  main { flex: 1; padding: 1.6em 1.2em 2em; display: flex; flex-direction: column; gap: 1.2em; }
+  main { flex: 1; padding: 1.6em 1.2em 2.5em; display: flex; flex-direction: column; gap: 1.1em; }
   .rotulo { color: var(--roxo-suave); margin: 0; }
-  h1 { font-size: 1.7em; }
-  .frase { font-family: var(--fonte-titulo); font-size: 1.6em; font-weight: 600; margin: 0; }
-  .frase::before { content: "“"; } .frase::after { content: "”"; }
+  h1 { font-size: 1.75em; }
+  .frase { font-family: var(--fonte-titulo); font-size: 1.6em; font-style: italic; margin: 0; }
   .apoio { margin: 0; color: var(--roxo-suave); }
 
   input {
@@ -32,7 +30,7 @@
 
   .botao {
     width: 100%; padding: 0.9em 1em; border-radius: 0.6em;
-    background: var(--roxo); color: #fff; font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.05em;
+    background: var(--roxo); color: #fff; font-weight: 700; font-size: 1.05em;
   }
   .botao:disabled { opacity: 0.5; }
 
@@ -44,15 +42,32 @@
   .opcao[aria-pressed="true"] { border-color: var(--roxo); background: var(--lavanda); font-weight: 700; }
   .opcao[aria-pressed="true"]::after { content: " ✓"; color: var(--roxo); }
 
+  /* Relacionar */
+  .itens { display: grid; gap: 0.5em; }
+  .item { border: 2px solid var(--linha); border-radius: 0.7em; background: #fff; overflow: hidden; }
+  .item.aberto { border-color: var(--roxo); }
+  .item > button {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1em;
+    padding: 0.85em 1em; background: transparent; color: var(--tinta); text-align: left;
+  }
+  .item .nome-item { font-weight: 600; }
+  .item .escolha { color: var(--roxo-suave); white-space: nowrap; }
+  .item .escolha.feita { color: var(--roxo); font-weight: 700; background: var(--marca); padding: 0.1em 0.5em; border-radius: 0.3em; }
+  .fichas { display: flex; flex-wrap: wrap; gap: 0.45em; padding: 0 1em 1em; }
+  .ficha { padding: 0.55em 0.9em; border-radius: 99em; background: var(--lavanda); color: var(--tinta); }
+  .ficha[aria-pressed="true"] { background: var(--roxo); color: #fff; }
+  .barra-progresso { height: 0.4em; background: var(--lavanda); border-radius: 99em; overflow: hidden; }
+  .barra-progresso span { display: block; height: 100%; background: var(--roxo); transition: width 300ms ease; }
+
   .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
-  .espera h1 { font-size: 2em; }
+  .espera h1 { font-size: 2.1em; }
   .resultado { font-size: 1.3em; }
   .erro { color: #a23; margin: 0; }
 </style>
 </head>
 <body>
 <header class="topo">
-  <div class="logo">PEP <span>Internato</span></div>
+  <div class="logo">Retrospectiva</div>
   <small id="eu"></small>
 </header>
 <main id="tela"></main>
@@ -73,6 +88,7 @@
   let nome = ler("retro-nome", "");
   let minhas = ler("retro-respostas", {});   // { atividadeId: valor }
   let estado = { tela: "lobby" };
+  let aberto = 0;                             // item aberto no "relacionar"
 
   $("tela").replaceChildren(el("p", { class: "apoio", textContent: "Conectando…" }));
   await fb.conectar();
@@ -94,7 +110,6 @@
     botao.onclick = enviar;
     campo.onkeydown = (e) => e.key === "Enter" && enviar();
     $("tela").replaceChildren(
-      el("p", { class: "rotulo", textContent: "Admissão" }),
       el("h1", { textContent: "Como te chamam na turma?" }),
       el("p", { class: "apoio", textContent: "É esse nome que vai aparecer na TV." }),
       campo, botao, erro);
@@ -103,33 +118,38 @@
 
   function iniciar() {
     $("eu").textContent = nome;
-    fb.ouvirEstado((e) => { estado = e; desenhar(); });
+    let ultimoId = null;
+    fb.ouvirEstado((e) => {
+      if (e.id !== ultimoId) { aberto = 0; ultimoId = e.id; }
+      estado = e; desenhar();
+    });
   }
 
   function espera(rotulo, titulo, apoio) {
     $("tela").replaceChildren(el("div", { class: "espera" },
-      el("p", { class: "rotulo", textContent: rotulo }),
+      rotulo ? el("p", { class: "rotulo", textContent: rotulo }) : null,
       el("h1", { textContent: titulo }),
       apoio ? el("p", { class: "apoio", textContent: apoio }) : null));
   }
 
   function desenhar() {
     const e = estado, d = e.dados || {};
-    if (e.tela === "lobby" || e.tela === "espera") return espera("Admissão", "Você entrou.", "Agora olha pra TV.");
-    if (e.tela === "estagio") return espera("Internação atual", d.estagio || "", "Olha pra TV. A próxima votação aparece aqui.");
-    if (e.tela === "alta") return espera("Fim", d.titulo || "Alta hospitalar", "Obrigado por participar.");
-    if (e.tela === "votacao" || e.tela === "quem-disse") return telaAtividade();
+    if (e.tela === "lobby" || e.tela === "espera") return espera("", "Você entrou.", "Agora olha pra TV.");
+    if (e.tela === "estagio") return espera("Agora", d.estagio || "", "A próxima votação aparece aqui.");
+    if (e.tela === "fim") return espera("", d.titulo || "Fim", "Obrigado por participar.");
+    if (e.tela === "relacionar") return telaRelacionar();
+    if (e.tela === "votacao" || e.tela === "quem-disse") return telaVotacao();
     espera("", "Olha pra TV.");
   }
 
-  function telaAtividade() {
+  // ---------- Votação simples / quem disse ----------
+  function telaVotacao() {
     const e = estado, d = e.dados || {};
     const quemDisse = e.tela === "quem-disse";
     const minha = minhas[e.id];
-
     const cabecalho = [
-      el("p", { class: "rotulo", textContent: `${d.estagio || ""}${quemDisse ? ", quem disse isso?" : ""}` }),
-      quemDisse ? el("p", { class: "frase", textContent: d.frase || "" }) : el("h1", { textContent: d.pergunta || "" }),
+      el("p", { class: "rotulo", textContent: quemDisse ? "Quem disse isso?" : d.estagio || "" }),
+      quemDisse ? el("p", { class: "frase", textContent: `“${d.frase || ""}”` }) : el("h1", { textContent: d.pergunta || "" }),
     ];
 
     if (e.revelado) {
@@ -138,25 +158,90 @@
       return $("tela").replaceChildren(...cabecalho, el("p", { class: "resultado" },
         quemDisse && minha === e.resposta ? el("span", { class: "marca-texto riscar", textContent: texto }) : texto));
     }
-
-    if (!e.aberto) return $("tela").replaceChildren(...cabecalho, el("p", { class: "apoio", textContent: "Votação encerrada." }));
+    if (!e.aberto) return $("tela").replaceChildren(...cabecalho, el("p", { class: "apoio", textContent: "Votação encerrada. Olha pra TV." }));
 
     const erro = el("p", { class: "erro" });
     const botoes = (d.opcoes || []).map((o) => {
       const b = el("button", { class: "opcao", textContent: o });
       b.setAttribute("aria-pressed", String(o === minha));
       b.onclick = async () => {
-        try {
-          await fb.responder(e.id, o);
-          minhas[e.id] = o; guardar("retro-respostas", minhas); desenhar();
-        } catch { erro.textContent = "A votação já fechou."; }
+        try { await fb.responder(e.id, o); minhas[e.id] = o; guardar("retro-respostas", minhas); desenhar(); }
+        catch { erro.textContent = "A votação já fechou."; }
       };
       return b;
     });
-
     $("tela").replaceChildren(...cabecalho,
       el("div", { class: "opcoes" }, ...botoes),
       el("p", { class: "apoio", textContent: minha ? "Voto registrado. Dá pra trocar até a TV revelar." : "Toque em uma opção." }),
+      erro);
+  }
+
+  // ---------- Relacionar: um nome para cada item ----------
+  // A resposta vai pro banco como "3,0,-,9,…" (índice do nome escolhido para cada item).
+  function telaRelacionar() {
+    const e = estado, d = e.dados || {};
+    const itens = d.itens || [], nomes = d.opcoes || [];
+    const partes = String(minhas[e.id] || "").split(",");
+    const escolhas = itens.map((_, i) => (/^\d+$/.test(partes[i] ?? "") ? Number(partes[i]) : null));
+    const feitas = escolhas.filter((x) => x !== null).length;
+
+    const cabecalho = [
+      el("p", { class: "rotulo", textContent: d.estagio || "" }),
+      el("h1", { textContent: d.pergunta || "" }),
+    ];
+
+    if (!e.aberto) {
+      const resumo = itens.map((it, i) => el("div", { class: "item" },
+        el("button", { disabled: true },
+          el("span", { class: "nome-item", textContent: it }),
+          el("span", { class: "escolha" + (escolhas[i] !== null ? " feita" : ""), textContent: escolhas[i] !== null ? nomes[escolhas[i]] : "–" }))));
+      return $("tela").replaceChildren(...cabecalho,
+        el("p", { class: "apoio", textContent: "Votação encerrada. O resultado está saindo na TV. Suas escolhas:" }),
+        el("div", { class: "itens" }, ...resumo));
+    }
+
+    const erro = el("p", { class: "erro" });
+    const salvar = async (i, x) => {
+      escolhas[i] = x;
+      const texto = escolhas.map((v) => (v === null ? "-" : String(v))).join(",");
+      try {
+        await fb.responder(e.id, texto);
+        minhas[e.id] = texto; guardar("retro-respostas", minhas);
+        const proximo = escolhas.findIndex((v, j) => v === null && j > i);
+        aberto = proximo >= 0 ? proximo : escolhas.findIndex((v) => v === null);
+        desenhar();
+      } catch { erro.textContent = "A votação já fechou."; }
+    };
+
+    const lista = itens.map((it, i) => {
+      const escolhido = escolhas[i];
+      const caixa = el("div", { class: "item" + (i === aberto ? " aberto" : "") });
+      const topo = el("button", {},
+        el("span", { class: "nome-item", textContent: it }),
+        el("span", { class: "escolha" + (escolhido !== null ? " feita" : ""), textContent: escolhido !== null ? nomes[escolhido] : "Escolher" }));
+      topo.setAttribute("aria-expanded", String(i === aberto));
+      topo.onclick = () => { aberto = aberto === i ? -1 : i; desenhar(); };
+      caixa.append(topo);
+      if (i === aberto) {
+        caixa.append(el("div", { class: "fichas" }, ...nomes.map((n, x) => {
+          const f = el("button", { class: "ficha", textContent: n });
+          f.setAttribute("aria-pressed", String(x === escolhido));
+          f.onclick = () => salvar(i, x);
+          return f;
+        })));
+      }
+      return caixa;
+    });
+
+    const barra = el("div", { class: "barra-progresso" }, el("span"));
+    barra.firstChild.style.width = `${(feitas / Math.max(1, itens.length)) * 100}%`;
+
+    $("tela").replaceChildren(...cabecalho,
+      barra,
+      el("p", { class: "apoio", textContent: feitas === itens.length
+        ? "Tudo escolhido. Dá pra trocar até a TV começar a revelar."
+        : `${feitas} de ${itens.length}. Pode repetir nomes.` }),
+      el("div", { class: "itens" }, ...lista),
       erro);
   }
 </script>

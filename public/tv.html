@@ -3,104 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PEP Internato · TV</title>
+<title>Retrospectiva · TV</title>
 <link rel="stylesheet" href="estilo.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   body { display: grid; grid-template-rows: auto 1fr auto; font-size: clamp(16px, 1.15vw, 24px); }
 
-  /* Barra do "sistema do hospital" */
-  .sistema {
-    display: flex; align-items: center; gap: 2.5em;
-    background: var(--roxo); color: #fff;
-    padding: 0.8em 2em;
+  .topo {
+    display: flex; align-items: center; gap: 2em;
+    background: var(--roxo); color: #fff; padding: 0.9em 2em;
   }
-  .sistema .logo { font-family: var(--fonte-titulo); font-weight: 700; font-size: 1.25em; }
-  .sistema .logo span { color: var(--marca); }
-  .sistema .campo { display: flex; flex-direction: column; font-size: 0.85em; }
-  .sistema .campo small { opacity: 0.7; }
-  .sistema .campo strong { font-size: 1.1em; }
-  .sistema .conectados { margin-left: auto; display: flex; align-items: center; gap: 0.5em; }
-  .sistema .conectados i {
-    width: 0.65em; height: 0.65em; border-radius: 50%; background: var(--marca);
-  }
+  .topo .logo { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.35em; font-style: italic; }
+  .topo .atual { opacity: 0.75; }
+  .topo .conectados { margin-left: auto; display: flex; align-items: center; gap: 0.5em; }
+  .topo .conectados i { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--marca); }
 
-  .corpo { display: grid; grid-template-columns: minmax(15em, 22%) 1fr; min-height: 0; }
+  .corpo { display: grid; grid-template-columns: minmax(14em, 20%) 1fr; min-height: 0; }
 
-  /* Lista de internações (estágios) */
-  .internacoes { background: var(--lavanda); padding: 1.8em 1.4em; border-right: 1px solid var(--linha); overflow: auto; }
-  .internacoes h2 { font-size: 1em; color: var(--roxo); margin-bottom: 1em; }
-  .internacoes ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25em; }
-  .internacoes button {
+  .estagios { background: var(--lavanda); padding: 1.8em 1.2em; border-right: 1px solid var(--linha); overflow: auto; }
+  .estagios ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2em; }
+  .estagios button {
     width: 100%; text-align: left; background: transparent; color: var(--tinta);
     padding: 0.7em 0.9em; border-radius: 0.5em; display: grid; gap: 0.1em;
   }
-  .internacoes button small { color: var(--roxo-suave); }
-  .internacoes button:hover { background: #fff8; }
-  .internacoes li.atual button { background: #fff; box-shadow: inset 0.3em 0 0 var(--roxo); }
-  .internacoes li.feito button strong::after { content: " ✓"; color: var(--roxo); }
+  .estagios button strong { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.1em; }
+  .estagios button small { color: var(--roxo-suave); }
+  .estagios button:hover { background: #fff9; }
+  .estagios li.atual button { background: #fff; box-shadow: inset 0.25em 0 0 var(--roxo); }
+  .estagios li.feito button { color: var(--roxo-suave); }
 
-  /* Palco */
   main { padding: 3em 4em; overflow: auto; display: flex; flex-direction: column; }
-  .rotulo { color: var(--roxo-suave); font-size: 1em; margin: 0 0 0.6em; }
-  .titulo-grande { font-size: 3.2em; max-width: 22ch; }
+  .rotulo { color: var(--roxo-suave); margin: 0 0 0.7em; }
+  .titulo-grande { font-size: 3.4em; max-width: 20ch; }
+  .titulo-grande.compacto { font-size: 2.5em; max-width: 28ch; }
+  .texto { font-size: 1.5em; max-width: 36em; margin: 1em 0 0; }
 
-  /* Lobby */
+  /* Entrada */
   .lobby { display: grid; grid-template-columns: auto 1fr; gap: 4em; align-items: center; flex: 1; }
   .qr { background: #fff; padding: 1.2em; border-radius: 1em; border: 1px solid var(--linha); width: 17em; }
   .qr svg { display: block; width: 100%; height: auto; }
-  .url { font-family: var(--fonte-titulo); font-size: 1.4em; margin: 1em 0 0; color: var(--roxo); }
-  .nomes { display: flex; flex-wrap: wrap; gap: 0.5em; margin-top: 1.8em; padding: 0; list-style: none; }
+  .url { font-family: var(--fonte-titulo); font-size: 1.4em; margin: 1em 0 0; color: var(--roxo-medio); }
+  .nomes { display: flex; flex-wrap: wrap; gap: 0.5em; margin: 1.6em 0 0; padding: 0; list-style: none; }
   .nomes li { background: var(--lavanda); padding: 0.35em 0.9em; border-radius: 99em; }
   .nomes li.off { opacity: 0.4; }
-  .vazio { color: var(--roxo-suave); margin-top: 1.8em; }
+  .vazio { color: var(--roxo-suave); margin-top: 1.6em; }
 
-  /* Evolução */
-  .evolucao { margin: 2.2em 0 0; padding: 0; list-style: none; display: grid; gap: 1.1em; max-width: 46em; }
-  .evolucao li { font-size: 1.5em; padding-left: 1em; border-left: 3px solid var(--linha); }
-  .evolucao li b { font-family: var(--fonte-titulo); color: var(--roxo); }
+  /* Abertura de estágio */
+  .abertura { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .abertura .titulo-grande { font-size: 6em; }
 
-  /* Votação */
-  .frase { font-family: var(--fonte-titulo); font-size: 3em; font-weight: 600; max-width: 24ch; margin: 0.4em 0 0; }
-  .frase::before { content: "“"; } .frase::after { content: "”"; }
-  .placar { margin-top: 2.5em; display: grid; gap: 0.9em; max-width: 52em; }
-  .linha-voto { display: grid; grid-template-columns: 9em 1fr 2.5em; align-items: center; gap: 1em; font-size: 1.3em; }
+  /* Votação simples */
+  .frase { font-family: var(--fonte-titulo); font-size: 3em; font-weight: 500; font-style: italic; max-width: 24ch; margin: 0.3em 0 0; }
+  .placar { margin-top: 2.4em; display: grid; gap: 0.8em; max-width: 52em; }
+  .linha-voto { display: grid; grid-template-columns: 8em 1fr 2.5em; align-items: center; gap: 1em; font-size: 1.3em; }
   .barra { height: 1.1em; background: var(--lavanda); border-radius: 0.3em; overflow: hidden; }
-  .barra span { display: block; height: 100%; background: var(--roxo); transition: width 500ms ease; }
+  .barra span { display: block; height: 100%; width: 0; background: var(--roxo); transition: width 500ms ease; }
   .vencedor .barra span { background: var(--marca); }
   .linha-voto .n { text-align: right; font-family: var(--fonte-titulo); }
-  .aguardando { margin-top: 2.5em; font-size: 1.4em; }
+  .aguardando { margin-top: 2.4em; font-size: 1.4em; }
   .aguardando strong { font-family: var(--fonte-titulo); font-size: 2.2em; color: var(--roxo); display: block; }
   .acertaram { margin-top: 2em; font-size: 1.2em; }
 
-  /* Alta */
-  .alta ol { margin: 2em 0 0; padding-left: 1.2em; display: grid; gap: 0.8em; font-size: 1.5em; max-width: 40em; }
+  /* Relacionar: cartas */
+  .cartas { margin-top: 1.6em; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1em; }
+  .carta {
+    border: 1px solid var(--linha); background: #fff; border-radius: 0.9em;
+    padding: 1em 1.1em; min-height: 9.5em; display: flex; flex-direction: column; gap: 0.3em;
+    transition: background 400ms ease, color 400ms ease, border-color 400ms ease;
+  }
+  .carta small { color: var(--roxo-suave); font-size: 0.8em; }
+  .carta h3 { font-size: 1.25em; }
+  .carta .quem { margin-top: auto; font-family: var(--fonte-titulo); font-size: 2.1em; font-weight: 650; color: var(--linha); }
+  .carta .detalhe { font-size: 0.85em; }
+  .carta.proxima { border: 2px dashed var(--roxo-medio); }
+  .carta.revelada { background: var(--roxo); border-color: var(--roxo); color: #fff; }
+  .carta.revelada small, .carta.revelada .detalhe { color: #cbbfe6; }
+  .carta.revelada .quem { color: var(--tinta); font-size: 1.8em; }
+  .carta.revelada .marca-texto { background-size: 100% 100%; background-position: 0 0; padding: 0 0.2em; margin: 0; border-radius: 0.2em; }
+  .carta.revelada .marca-texto.riscar { animation-name: riscar-cheio; }
+  @keyframes riscar-cheio { from { background-size: 0% 100%; color: transparent; } to { background-size: 100% 100%; } }
+  .progresso { margin-top: 1.6em; color: var(--roxo-suave); font-size: 1.1em; }
 
-  /* Rodapé de controle */
+  .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .fim .titulo-grande { font-size: 6em; }
+
   .controles {
     display: flex; align-items: center; gap: 0.6em; padding: 0.6em 2em;
     border-top: 1px solid var(--linha); font-size: 0.8em; color: var(--roxo-suave);
   }
   .controles button { background: var(--lavanda); color: var(--tinta); padding: 0.45em 1em; border-radius: 0.4em; }
   .controles button.principal { background: var(--roxo); color: #fff; }
+  .controles button:disabled { opacity: 0.4; cursor: default; }
   .controles .dica { margin-left: auto; }
   .controles .perigo { background: transparent; color: var(--roxo-suave); text-decoration: underline; }
   .aviso { color: #a23; }
 </style>
 </head>
 <body>
-<header class="sistema">
-  <div class="logo">PEP <span>Internato</span></div>
-  <div class="campo"><small>Paciente</small><strong id="turma"></strong></div>
-  <div class="campo"><small>Internação atual</small><strong id="internacao">Admissão</strong></div>
+<header class="topo">
+  <div class="logo" id="titulo"></div>
+  <div class="atual" id="atual">Entrada</div>
   <div class="conectados"><i></i><span id="n-online">0 conectados</span></div>
 </header>
 
 <div class="corpo">
-  <nav class="internacoes" aria-label="Estágios">
-    <h2>Internações</h2>
-    <ol id="lista"></ol>
-  </nav>
+  <nav class="estagios" aria-label="Estágios"><ol id="lista"></ol></nav>
   <main id="palco"></main>
 </div>
 
@@ -109,13 +116,13 @@
   <button id="btn-revelar">Revelar</button>
   <button id="btn-avancar" class="principal">Avançar</button>
   <span id="aviso" class="aviso"></span>
-  <span class="dica">Teclado: setas para navegar, R revela, F tela cheia</span>
+  <span class="dica">Setas navegam, R revela, Shift+R revela tudo, F tela cheia</span>
   <button id="btn-zerar" class="perigo">Zerar festa</button>
 </footer>
 
 <script type="module">
   import * as fb from "./firebase.js";
-  import { TURMA, NOMES, ESTAGIOS, ALTA } from "./conteudo.js";
+  import { TITULO, NOMES, ESTAGIOS, FIM } from "./conteudo.js";
 
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...filhos) => {
@@ -125,28 +132,28 @@
     return n;
   };
 
-  // ---------- Roteiro: a sequência de telas ----------
+  // ---------- Roteiro ----------
   const passos = [{ tipo: "lobby" }];
   for (const e of ESTAGIOS) {
-    passos.push({ tipo: "evolucao", estagio: e });
+    passos.push({ tipo: "abertura", estagio: e });
     for (const a of e.atividades || []) passos.push({ tipo: a.tipo, estagio: e, atividade: a });
   }
-  passos.push({ tipo: "alta" });
+  passos.push({ tipo: "fim" });
 
   let indice = 0;
   try { indice = Math.min(Number(localStorage.getItem("retro-passo")) || 0, passos.length - 1); } catch {}
 
   let jogadores = {};
   let respostas = { porPessoa: {}, contagem: {}, total: 0 };
-  let revelado = false;
+  let revelado = false;      // votação simples / quem disse
+  let revelados = 0;         // relacionar: quantas cartas já abriram
   let pararRespostas = null;
 
-  $("turma").textContent = TURMA;
+  $("titulo").textContent = TITULO;
 
-  // ---------- Conexão ----------
   await fb.conectar();
   try { await fb.virarHost(); }
-  catch (e) { $("aviso").textContent = "Outra TV já controla a festa. Apague config/host no console para trocar."; }
+  catch { $("aviso").textContent = "Outra TV já controla a festa. Apague config/host no console para trocar."; }
 
   fb.ouvirJogadores((j) => {
     jogadores = j;
@@ -157,25 +164,24 @@
     else if (p.atividade) desenharPlacar();
   });
 
+  const opcoesDe = (a) => (a.opcoes === "turma" || !a.opcoes ? NOMES : a.opcoes);
+  const nomeDe = (uid) => jogadores[uid]?.nome;
+
   // ---------- Lista lateral ----------
   function desenharLista() {
-    const atual = passos[indice].estagio?.id;
-    const posAtual = ESTAGIOS.findIndex((e) => e.id === atual);
+    const p = passos[indice];
+    const pos = p.tipo === "fim" ? ESTAGIOS.length : ESTAGIOS.findIndex((e) => e.id === p.estagio?.id);
     $("lista").replaceChildren(...ESTAGIOS.map((e, i) => {
-      const li = el("li", { class: e.id === atual ? "atual" : (posAtual > i || passos[indice].tipo === "alta") ? "feito" : "" });
+      const li = el("li", { class: i === pos ? "atual" : i < pos ? "feito" : "" });
       const b = el("button", {}, el("strong", { textContent: e.nome }), el("small", { textContent: e.periodo || "" }));
-      b.onclick = () => irPara(passos.findIndex((p) => p.tipo === "evolucao" && p.estagio.id === e.id));
+      b.onclick = () => irPara(passos.findIndex((q) => q.tipo === "abertura" && q.estagio.id === e.id));
       li.append(b);
       return li;
     }));
-    $("internacao").textContent =
-      passos[indice].tipo === "lobby" ? "Admissão" :
-      passos[indice].tipo === "alta" ? "Alta" : passos[indice].estagio.nome;
+    $("atual").textContent = p.tipo === "lobby" ? "Entrada" : p.tipo === "fim" ? "Fim" : p.estagio.nome;
   }
 
   // ---------- Telas ----------
-  function opcoesDe(a) { return a.opcoes === "turma" || !a.opcoes ? NOMES : a.opcoes; }
-
   function telaLobby() {
     const url = location.origin + "/";
     let qr = null;
@@ -185,14 +191,11 @@
       let d = "";
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
       qr = el("div", { class: "qr" });
-      qr.innerHTML = `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code para entrar"><path d="${d}" fill="#24163f"/></svg>`;
+      qr.innerHTML = `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code para entrar"><path d="${d}" fill="#1c0f33"/></svg>`;
     }
-
-    return el("div", { class: "lobby" },
-      qr,
+    return el("div", { class: "lobby" }, qr,
       el("div", {},
-        el("p", { class: "rotulo", textContent: "Admissão da turma" }),
-        el("h1", { class: "titulo-grande", textContent: "Aponte a câmera do celular para o código e digite seu nome." }),
+        el("h1", { class: "titulo-grande", textContent: "Escaneie o código com o celular e entre com seu nome." }),
         el("p", { class: "url", textContent: url.replace(/^https?:\/\//, "") }),
         el("div", { id: "nomes" })));
   }
@@ -205,34 +208,36 @@
       ...lista.map((p) => el("li", { class: p.online ? "" : "off", textContent: p.nome }))));
   }
 
-  function telaEvolucao(e) {
-    return el("div", {},
-      el("p", { class: "rotulo", textContent: `Internação ${ESTAGIOS.indexOf(e) + 1} de ${ESTAGIOS.length}${e.periodo ? `, ${e.periodo}` : ""}` }),
+  function telaAbertura(e) {
+    return el("div", { class: "abertura" },
+      el("p", { class: "rotulo", textContent: `Estágio ${ESTAGIOS.indexOf(e) + 1} de ${ESTAGIOS.length}${e.periodo ? `, ${e.periodo}` : ""}` }),
       el("h1", { class: "titulo-grande", textContent: e.nome }),
-      el("ul", { class: "evolucao" }, ...(e.evolucao || []).map((linha) => {
-        const m = linha.match(/^(D\d+:)\s*(.*)$/);
-        return m ? el("li", {}, el("b", { textContent: m[1] + " " }), m[2]) : el("li", { textContent: linha });
-      })));
+      e.texto ? el("p", { class: "texto", textContent: e.texto }) : null);
   }
 
   function telaAtividade(p) {
     const a = p.atividade;
-    const quemDisse = a.tipo === "quem-disse";
-    return el("div", {},
-      el("p", { class: "rotulo", textContent: `${p.estagio.nome}, ${quemDisse ? "quem disse isso?" : "votação"}` }),
-      quemDisse
-        ? el("p", { class: "frase", textContent: a.frase })
-        : el("h1", { class: "titulo-grande", textContent: a.pergunta }),
-      el("div", { id: "placar" }));
+    const titulo =
+      a.tipo === "quem-disse" ? el("p", { class: "frase", textContent: `“${a.frase}”` }) :
+      el("h1", { class: "titulo-grande" + (a.tipo === "relacionar" ? " compacto" : ""), textContent: a.titulo || a.pergunta });
+    const rotulo = a.tipo === "quem-disse" ? "Quem disse isso?" : p.estagio.nome;
+    return el("div", {}, el("p", { class: "rotulo", textContent: rotulo }), titulo, el("div", { id: "placar" }));
+  }
+
+  // Resposta do "relacionar" vem como "3,0,-,9,…": índice do nome escolhido para cada item.
+  function decodificar(s, nItens) {
+    const partes = String(s || "").split(",");
+    return Array.from({ length: nItens }, (_, i) => (/^\d+$/.test(partes[i] ?? "") ? Number(partes[i]) : null));
   }
 
   function desenharPlacar() {
     const alvo = $("placar"); if (!alvo) return;
     const a = passos[indice].atividade;
-    const online = Object.values(jogadores).filter((p) => p.online).length;
+    if (a.tipo === "relacionar") return desenharCartas(alvo, a);
 
+    const online = Object.values(jogadores).filter((p) => p.online).length;
     if (!revelado) {
-      const quem = Object.keys(respostas.porPessoa).map((uid) => jogadores[uid]?.nome).filter(Boolean).sort();
+      const quem = Object.keys(respostas.porPessoa).map(nomeDe).filter(Boolean).sort();
       alvo.replaceChildren(el("div", { class: "aguardando" },
         el("strong", { textContent: `${respostas.total} de ${Math.max(online, respostas.total)}` }),
         "já responderam pelo celular",
@@ -240,38 +245,62 @@
       return;
     }
 
-    const opcoes = opcoesDe(a);
     const max = Math.max(1, ...Object.values(respostas.contagem));
     const certo = a.tipo === "quem-disse" ? a.resposta : null;
-    const linhas = [...opcoes]
-      .map((o) => ({ o, n: respostas.contagem[o] || 0 }))
-      .sort((x, y) => y.n - x.n);
-    const destaque = (o, n) => certo ? o === certo : n === max && n > 0;
-
+    const linhas = opcoesDe(a).map((o) => ({ o, n: respostas.contagem[o] || 0 })).sort((x, y) => y.n - x.n);
     alvo.replaceChildren(el("div", { class: "placar" }, ...linhas.map(({ o, n }) => {
-      const ganha = destaque(o, n);
+      const ganha = certo ? o === certo : n === max && n > 0;
       const barra = el("div", { class: "barra" }, el("span"));
-      const linha = el("div", { class: "linha-voto" + (ganha ? " vencedor" : "") },
+      requestAnimationFrame(() => requestAnimationFrame(() => (barra.firstChild.style.width = `${(n / max) * 100}%`)));
+      return el("div", { class: "linha-voto" + (ganha ? " vencedor" : "") },
         el("span", {}, ganha ? el("span", { class: "marca-texto riscar", textContent: o }) : o),
-        barra,
-        el("span", { class: "n", textContent: String(n) }));
-      requestAnimationFrame(() => (barra.firstChild.style.width = `${(n / max) * 100}%`));
-      return linha;
+        barra, el("span", { class: "n", textContent: String(n) }));
     })));
-
     if (certo) {
-      const acertaram = Object.entries(respostas.porPessoa)
-        .filter(([, v]) => v === certo).map(([uid]) => jogadores[uid]?.nome).filter(Boolean);
-      alvo.append(el("p", { class: "acertaram",
-        textContent: acertaram.length ? `Acertaram: ${acertaram.join(", ")}` : "Ninguém acertou." }));
+      const acertaram = Object.entries(respostas.porPessoa).filter(([, v]) => v === certo).map(([u]) => nomeDe(u)).filter(Boolean);
+      alvo.append(el("p", { class: "acertaram", textContent: acertaram.length ? `Acertaram: ${acertaram.join(", ")}` : "Ninguém acertou." }));
     }
   }
 
-  function telaAlta() {
-    return el("div", { class: "alta" },
-      el("p", { class: "rotulo", textContent: TURMA }),
-      el("h1", { class: "titulo-grande" }, el("span", { class: "marca-texto riscar", textContent: ALTA.titulo })),
-      el("ol", {}, ...ALTA.orientacoes.map((t) => el("li", { textContent: t }))));
+  function desenharCartas(alvo, a) {
+    const nomes = opcoesDe(a);
+    const lista = Object.entries(respostas.porPessoa).map(([uid, s]) => ({ uid, escolhas: decodificar(s, a.itens.length) }));
+    const completos = lista.filter((r) => r.escolhas.every((x) => x !== null)).map((r) => nomeDe(r.uid)).filter(Boolean).sort();
+    const andamento = lista.length - completos.length;
+
+    const cartas = a.itens.map((item, i) => {
+      const cont = {};
+      for (const r of lista) { const x = r.escolhas[i]; if (x !== null && nomes[x]) cont[nomes[x]] = (cont[nomes[x]] || 0) + 1; }
+      const ordem = Object.entries(cont).sort((p, q) => q[1] - p[1]);
+      const total = ordem.reduce((s, [, n]) => s + n, 0);
+      const aberta = i < revelados;
+      const carta = el("div", { class: "carta" + (aberta ? " revelada" : i === revelados ? " proxima" : "") },
+        el("small", { textContent: item.grupo || "" }),
+        el("h3", { textContent: item.nome }));
+
+      if (!aberta) { carta.append(el("div", { class: "quem", textContent: "?" })); return carta; }
+      if (!ordem.length) { carta.append(el("div", { class: "quem", textContent: "–" }), el("div", { class: "detalhe", textContent: "Sem votos" })); return carta; }
+
+      const topo = ordem[0][1];
+      const vencedores = ordem.filter(([, n]) => n === topo).map(([nome]) => nome);
+      const segundo = ordem.find(([, n]) => n < topo);
+      carta.append(
+        el("div", { class: "quem" }, el("span", { class: "marca-texto" + (i === revelados - 1 ? " riscar" : ""), textContent: vencedores.join(" e ") })),
+        el("div", { class: "detalhe", textContent: `${topo} de ${total} votos${segundo ? `. Depois: ${segundo[0]} (${segundo[1]})` : ""}` }));
+      return carta;
+    });
+
+    const progresso = revelados > 0
+      ? `${revelados} de ${a.itens.length} revelados`
+      : `${completos.length} terminaram${andamento ? `, ${andamento} ainda escolhendo` : ""}${completos.length ? `: ${completos.join(", ")}` : ""}`;
+
+    alvo.replaceChildren(el("div", { class: "cartas" }, ...cartas), el("p", { class: "progresso", textContent: progresso }));
+  }
+
+  function telaFim() {
+    return el("div", { class: "fim" },
+      el("h1", { class: "titulo-grande" }, el("span", { class: "marca-texto riscar", textContent: FIM.titulo })),
+      FIM.texto ? el("p", { class: "texto", textContent: FIM.texto }) : null);
   }
 
   // ---------- Navegação ----------
@@ -279,7 +308,7 @@
     if (i < 0 || i >= passos.length) return;
     indice = i;
     try { localStorage.setItem("retro-passo", String(i)); } catch {}
-    revelado = false;
+    revelado = false; revelados = 0;
     respostas = { porPessoa: {}, contagem: {}, total: 0 };
     if (pararRespostas) { pararRespostas(); pararRespostas = null; }
 
@@ -289,38 +318,51 @@
 
     const palco = $("palco");
     if (p.tipo === "lobby") { palco.replaceChildren(telaLobby()); desenharNomes(); }
-    else if (p.tipo === "evolucao") palco.replaceChildren(telaEvolucao(p.estagio));
-    else if (p.tipo === "alta") palco.replaceChildren(telaAlta());
+    else if (p.tipo === "abertura") palco.replaceChildren(telaAbertura(p.estagio));
+    else if (p.tipo === "fim") palco.replaceChildren(telaFim());
     else palco.replaceChildren(telaAtividade(p));
 
-    // Avisa os celulares
     if (p.tipo === "lobby") await fb.mudarTela({ tela: "lobby" });
-    else if (p.tipo === "evolucao") await fb.mudarTela({ tela: "estagio", dados: { estagio: p.estagio.nome } });
-    else if (p.tipo === "alta") await fb.mudarTela({ tela: "alta", dados: { titulo: ALTA.titulo } });
+    else if (p.tipo === "abertura") await fb.mudarTela({ tela: "estagio", dados: { estagio: p.estagio.nome } });
+    else if (p.tipo === "fim") await fb.mudarTela({ tela: "fim", dados: { titulo: FIM.titulo } });
     else {
       const a = p.atividade;
       await fb.mudarTela({
         tela: a.tipo, id: a.id, aberto: true,
-        dados: { estagio: p.estagio.nome, pergunta: a.pergunta || "Quem disse isso?", frase: a.frase || null, opcoes: opcoesDe(a) },
+        dados: {
+          estagio: p.estagio.nome,
+          pergunta: a.titulo || a.pergunta || "Quem disse isso?",
+          frase: a.frase || null,
+          opcoes: opcoesDe(a),
+          itens: a.itens ? a.itens.map((x) => x.nome) : null,
+        },
       });
       pararRespostas = fb.ouvirRespostas(a.id, (r) => { respostas = r; desenharPlacar(); });
       desenharPlacar();
     }
   }
 
-  async function revelar() {
+  async function revelar(tudo = false) {
     const p = passos[indice];
-    if (!p.atividade || revelado) return;
-    revelado = true;
-    await fb.ajustarTela({ aberto: false, revelado: true, resposta: p.atividade.resposta || null });
+    if (!p.atividade) return;
+    if (p.atividade.tipo === "relacionar") {
+      const n = p.atividade.itens.length;
+      if (revelados >= n) return;
+      revelados = tudo ? n : revelados + 1;
+      await fb.ajustarTela({ aberto: false, revelado: revelados >= n });
+    } else {
+      if (revelado) return;
+      revelado = true;
+      await fb.ajustarTela({ aberto: false, revelado: true, resposta: p.atividade.resposta || null });
+    }
     desenharPlacar();
   }
 
   $("btn-avancar").onclick = () => irPara(indice + 1);
   $("btn-voltar").onclick = () => irPara(indice - 1);
-  $("btn-revelar").onclick = revelar;
+  $("btn-revelar").onclick = (ev) => revelar(ev.shiftKey);
   $("btn-zerar").onclick = async () => {
-    if (!confirm("Apagar jogadores, votos e voltar para a admissão?")) return;
+    if (!confirm("Apagar jogadores, votos e voltar para a entrada?")) return;
     await fb.zerarFesta(); irPara(0);
   };
 
@@ -328,7 +370,7 @@
     if (ev.target.closest("input, textarea")) return;
     if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") { ev.preventDefault(); irPara(indice + 1); }
     else if (ev.key === "ArrowLeft" || ev.key === "PageUp") irPara(indice - 1);
-    else if (ev.key.toLowerCase() === "r") revelar();
+    else if (ev.key.toLowerCase() === "r") revelar(ev.shiftKey);
     else if (ev.key.toLowerCase() === "f") {
       document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     }

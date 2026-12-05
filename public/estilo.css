@@ -1,16 +1,17 @@
-@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Familjen+Grotesk:wght@500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Manrope:wght@400;500;600;700&display=swap");
 
 :root {
-  --tinta: #24163f;       /* texto principal, roxo quase preto */
-  --roxo: #5a3e9e;        /* barra do sistema, botões */
-  --roxo-suave: #8a76c4;  /* textos secundários */
-  --lavanda: #eee9f8;     /* painéis */
-  --linha: #d9d0ec;       /* bordas */
-  --papel: #fcfbfe;       /* fundo */
-  --marca: #ffd54a;       /* marca-texto */
+  --tinta: #1c0f33;       /* texto principal */
+  --roxo: #351a66;        /* roxo escuro: barra, botões, cartas reveladas */
+  --roxo-medio: #5b3d99;  /* detalhes */
+  --roxo-suave: #8b7bb3;  /* textos secundários */
+  --lavanda: #efebf7;     /* painéis */
+  --linha: #ddd5ec;       /* bordas */
+  --papel: #fbfafd;       /* fundo */
+  --marca: #ffd23f;       /* amarelo */
 
-  --fonte-titulo: "Familjen Grotesk", system-ui, sans-serif;
-  --fonte-texto: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --fonte-titulo: "Fraunces", Georgia, serif;
+  --fonte-texto: "Manrope", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -26,10 +27,11 @@ body {
 
 h1, h2, h3 {
   font-family: var(--fonte-titulo);
-  font-weight: 700;
-  line-height: 1.1;
+  font-weight: 650;
+  font-optical-sizing: auto;
+  line-height: 1.08;
   margin: 0;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 button {
@@ -40,13 +42,12 @@ button {
 
 :focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; }
 
-/* Marca-texto: o traço amarelo atrás do texto.
-   .riscar faz ele "passar" da esquerda para a direita. */
+/* Marca-texto amarelo atrás do texto. .riscar faz ele passar da esquerda pra direita. */
 .marca-texto {
   background-image: linear-gradient(var(--marca), var(--marca));
   background-repeat: no-repeat;
-  background-position: 0 70%;
-  background-size: 100% 0.55em;
+  background-position: 0 72%;
+  background-size: 100% 0.5em;
   padding: 0 0.12em;
   margin: 0 -0.12em;
   border-radius: 0.1em;
@@ -57,8 +58,8 @@ button {
 .marca-texto.riscar { animation: riscar 600ms cubic-bezier(.6, 0, .2, 1) both; }
 
 @keyframes riscar {
-  from { background-size: 0% 0.55em; }
-  to { background-size: 100% 0.55em; }
+  from { background-size: 0% 0.5em; }
+  to { background-size: 100% 0.5em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
