@@ -59,6 +59,20 @@
   .barra-progresso { height: 0.4em; background: var(--lavanda); border-radius: 99em; overflow: hidden; }
   .barra-progresso span { display: block; height: 100%; background: var(--roxo); transition: width 300ms ease; }
 
+  /* Múltipla escolha */
+  .marcar { display: flex; gap: 0.8em; align-items: flex-start; }
+  .marcar::before {
+    content: ""; flex: none; width: 1.2em; height: 1.2em; margin-top: 0.1em;
+    border: 2px solid var(--linha); border-radius: 0.3em; background: #fff;
+  }
+  .marcar[aria-pressed="true"]::after { content: none; }
+  .marcar[aria-pressed="true"]::before { background: var(--roxo); border-color: var(--roxo); box-shadow: inset 0 0 0 0.2em #fff; }
+  .gabarito { display: grid; gap: 0.5em; }
+  .gabarito div { display: flex; gap: 0.7em; align-items: baseline; padding: 0.6em 0.8em; border-radius: 0.5em; background: #fff; border: 1px solid var(--linha); }
+  .gabarito b { flex: none; width: 1.4em; }
+  .gabarito .ok b { color: var(--roxo); }
+  .gabarito .nao { color: var(--roxo-suave); }
+
   .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
   .espera h1 { font-size: 2.1em; }
   .resultado { font-size: 1.3em; }
@@ -138,6 +152,7 @@
     if (e.tela === "estagio") return espera("Agora", d.estagio || "", "A próxima votação aparece aqui.");
     if (e.tela === "fim") return espera("", d.titulo || "Fim", "Obrigado por participar.");
     if (e.tela === "relacionar") return telaRelacionar();
+    if (e.tela === "multipla") return telaMultipla();
     if (e.tela === "votacao" || e.tela === "quem-disse") return telaVotacao();
     espera("", "Olha pra TV.");
   }
@@ -173,6 +188,61 @@
     $("tela").replaceChildren(...cabecalho,
       el("div", { class: "opcoes" }, ...botoes),
       el("p", { class: "apoio", textContent: minha ? "Voto registrado. Dá pra trocar até a TV revelar." : "Toque em uma opção." }),
+      erro);
+  }
+
+  // ---------- Múltipla escolha: marcar quantas quiser ----------
+  // A resposta vai pro banco como "0,1,4" (índices marcados) ou "-" (nada).
+  function telaMultipla() {
+    const e = estado, d = e.dados || {};
+    const opcoes = d.opcoes || [];
+    const marcadas = new Set(String(minhas[e.id] || "").split(",").filter((x) => /^\d+$/.test(x)).map(Number));
+    const cabecalho = [
+      el("p", { class: "rotulo", textContent: d.estagio || "" }),
+      el("h1", { textContent: d.pergunta || "" }),
+    ];
+
+    if (!e.aberto) {
+      if (e.revelado && e.resposta != null) {
+        const certas = new Set(String(e.resposta).split(",").filter(Boolean).map(Number));
+        const pontos = opcoes.reduce((s, _, i) => s + (marcadas.has(i) === certas.has(i) ? 1 : 0), 0);
+        const texto = `Você acertou ${pontos} de ${opcoes.length}.`;
+        return $("tela").replaceChildren(...cabecalho,
+          el("p", { class: "resultado" }, pontos === opcoes.length ? el("span", { class: "marca-texto riscar", textContent: texto }) : texto),
+          el("div", { class: "gabarito" }, ...opcoes.map((o, i) => {
+            const acertou = marcadas.has(i) === certas.has(i);
+            return el("div", { class: acertou ? "ok" : "nao" },
+              el("b", { textContent: acertou ? "✓" : "✗" }),
+              el("span", { textContent: `${o}: ${certas.has(i) ? "foi ela" : "não foi"}${marcadas.has(i) ? " (você marcou)" : ""}` }));
+          })));
+      }
+      return $("tela").replaceChildren(...cabecalho, el("p", { class: "apoio", textContent: "Votação encerrada. O resultado está saindo na TV." }));
+    }
+
+    const erro = el("p", { class: "erro" });
+    const alternar = async (i) => {
+      const novo = new Set(marcadas);
+      if (novo.has(i)) novo.delete(i);
+      else {
+        novo.add(i);
+        if (d.todas != null) {               // "TODAS" não combina com as outras
+          if (i === d.todas) { novo.clear(); novo.add(i); } else novo.delete(d.todas);
+        }
+      }
+      const texto = novo.size ? [...novo].sort((x, y) => x - y).join(",") : "-";
+      try { await fb.responder(e.id, texto); minhas[e.id] = texto; guardar("retro-respostas", minhas); desenhar(); }
+      catch { erro.textContent = "A votação já fechou."; }
+    };
+
+    $("tela").replaceChildren(...cabecalho,
+      el("p", { class: "apoio", textContent: "Marque todas que você acha que foram dela." }),
+      el("div", { class: "opcoes" }, ...opcoes.map((o, i) => {
+        const b = el("button", { class: "opcao marcar" }, el("span", { textContent: o }));
+        b.setAttribute("aria-pressed", String(marcadas.has(i)));
+        b.onclick = () => alternar(i);
+        return b;
+      })),
+      el("p", { class: "apoio", textContent: marcadas.size ? "Salvo. Dá pra mudar até a TV começar a revelar." : "" }),
       erro);
   }
 

@@ -32,10 +32,10 @@
   .estagios li.atual button { background: #fff; box-shadow: inset 0.25em 0 0 var(--roxo); }
   .estagios li.feito button { color: var(--roxo-suave); }
 
-  main { padding: 3em 4em; overflow: auto; display: flex; flex-direction: column; }
+  main { padding: 2.4em 4em; overflow: auto; display: flex; flex-direction: column; }
   .rotulo { color: var(--roxo-suave); margin: 0 0 0.7em; }
   .titulo-grande { font-size: 3.4em; max-width: 20ch; }
-  .titulo-grande.compacto { font-size: 2.5em; max-width: 28ch; }
+  .titulo-grande.compacto { font-size: 2.3em; max-width: 30ch; }
   .texto { font-size: 1.5em; max-width: 36em; margin: 1em 0 0; }
 
   /* Entrada */
@@ -83,6 +83,28 @@
   .carta.revelada .marca-texto.riscar { animation-name: riscar-cheio; }
   @keyframes riscar-cheio { from { background-size: 0% 100%; color: transparent; } to { background-size: 100% 100%; } }
   .progresso { margin-top: 1.6em; color: var(--roxo-suave); font-size: 1.1em; }
+
+  /* Múltipla escolha */
+  .multipla { margin-top: 1.4em; display: grid; grid-template-columns: 1fr 17em; gap: 2.5em; align-items: start; }
+  .alternativas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4em; }
+  .alt {
+    display: grid; grid-template-columns: 2em 1fr auto; align-items: center; gap: 0.9em;
+    padding: 0.45em 1em; border-radius: 0.7em; border: 1px solid var(--linha); background: #fff; font-size: 1.05em;
+    transition: background 400ms ease, color 400ms ease, border-color 400ms ease;
+  }
+  .alt .num { font-family: var(--fonte-titulo); font-weight: 650; color: var(--roxo-suave); }
+  .alt .tag { font-size: 0.85em; white-space: nowrap; color: var(--roxo-suave); }
+  .alt.proxima { border: 2px dashed var(--roxo-medio); }
+  .alt.certa { background: var(--roxo); border-color: var(--roxo); color: #fff; }
+  .alt.certa .num { color: var(--marca); }
+  .alt.certa .tag { color: var(--tinta); background: var(--marca); padding: 0.15em 0.6em; border-radius: 0.3em; font-weight: 700; }
+  .alt.errada { color: var(--roxo-suave); background: transparent; }
+  .alt.errada .texto-alt { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .lateral { background: var(--lavanda); border-radius: 1em; padding: 1.3em 1.4em; }
+  .lateral h3 { font-size: 1.2em; margin-bottom: 0.8em; }
+  .lateral ol { margin: 0; padding-left: 1.3em; display: grid; gap: 0.35em; }
+  .lateral .grande { font-family: var(--fonte-titulo); font-size: 2.4em; font-weight: 650; color: var(--roxo); line-height: 1; }
+  .lateral p { margin: 0.4em 0 0; }
 
   .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .fim .titulo-grande { font-size: 6em; }
@@ -219,7 +241,7 @@
     const a = p.atividade;
     const titulo =
       a.tipo === "quem-disse" ? el("p", { class: "frase", textContent: `“${a.frase}”` }) :
-      el("h1", { class: "titulo-grande" + (a.tipo === "relacionar" ? " compacto" : ""), textContent: a.titulo || a.pergunta });
+      el("h1", { class: "titulo-grande" + (["relacionar", "multipla"].includes(a.tipo) ? " compacto" : ""), textContent: a.titulo || a.pergunta });
     const rotulo = a.tipo === "quem-disse" ? "Quem disse isso?" : p.estagio.nome;
     return el("div", {}, el("p", { class: "rotulo", textContent: rotulo }), titulo, el("div", { id: "placar" }));
   }
@@ -234,6 +256,7 @@
     const alvo = $("placar"); if (!alvo) return;
     const a = passos[indice].atividade;
     if (a.tipo === "relacionar") return desenharCartas(alvo, a);
+    if (a.tipo === "multipla") return desenharMultipla(alvo, a);
 
     const online = Object.values(jogadores).filter((p) => p.online).length;
     if (!revelado) {
@@ -297,6 +320,51 @@
     alvo.replaceChildren(el("div", { class: "cartas" }, ...cartas), el("p", { class: "progresso", textContent: progresso }));
   }
 
+  // Resposta da "multipla" vem como "0,1,4" (índices marcados) ou "-" (nada marcado).
+  const marcadas = (s) => new Set(String(s || "").split(",").filter((x) => /^\d+$/.test(x)).map(Number));
+
+  function desenharMultipla(alvo, a) {
+    const certas = new Set(a.corretas.map((n) => n - 1));
+    const lista = Object.entries(respostas.porPessoa).map(([uid, s]) => ({ nome: nomeDe(uid), m: marcadas(s) })).filter((r) => r.nome);
+    const n = a.opcoes.length;
+
+    const linhas = a.opcoes.map((texto, i) => {
+      const aberta = i < revelados;
+      const quantos = lista.filter((r) => r.m.has(i)).length;
+      const classe = aberta ? (certas.has(i) ? " certa" : " errada") : i === revelados && revelados > 0 ? " proxima" : "";
+      const tag = !aberta ? (revelados > 0 ? "?" : "") : `${certas.has(i) ? "Foi ela" : "Não foi"}, ${quantos} ${quantos === 1 ? "marcou" : "marcaram"}`;
+      return el("li", { class: "alt" + classe },
+        el("span", { class: "num", textContent: String(i + 1) }),
+        el("span", { class: "texto-alt", textContent: texto }),
+        el("span", { class: "tag", textContent: tag }));
+    });
+
+    let lateral;
+    if (revelados < n) {
+      const nomes = lista.map((r) => r.nome).sort();
+      lateral = el("div", { class: "lateral" },
+        el("div", { class: "grande", textContent: String(lista.length) }),
+        el("p", { textContent: lista.length === 1 ? "pessoa respondeu" : "pessoas responderam" }),
+        nomes.length ? el("p", { class: "apoio", textContent: nomes.join(", ") }) : null);
+    } else {
+      // Pontos: cada alternativa julgada certo (marcou uma certa ou deixou de marcar uma errada).
+      const placar = lista.map((r) => ({
+        nome: r.nome,
+        pontos: a.opcoes.reduce((s, _, i) => s + (r.m.has(i) === certas.has(i) ? 1 : 0), 0),
+      })).sort((x, y) => y.pontos - x.pontos || x.nome.localeCompare(y.nome));
+      const melhor = placar[0]?.pontos;
+      lateral = el("div", { class: "lateral" },
+        el("h3", { textContent: "Quem conhece a Ana" }),
+        placar.length
+          ? el("ol", {}, ...placar.map((r) => el("li", {},
+              r.pontos === melhor ? el("span", { class: "marca-texto riscar", textContent: r.nome }) : r.nome,
+              ` ${r.pontos}/${n}`)))
+          : el("p", { textContent: "Ninguém respondeu." }));
+    }
+
+    alvo.replaceChildren(el("div", { class: "multipla" }, el("ol", { class: "alternativas" }, ...linhas), lateral));
+  }
+
   function telaFim() {
     return el("div", { class: "fim" },
       el("h1", { class: "titulo-grande" }, el("span", { class: "marca-texto riscar", textContent: FIM.titulo })),
@@ -335,6 +403,7 @@
           frase: a.frase || null,
           opcoes: opcoesDe(a),
           itens: a.itens ? a.itens.map((x) => x.nome) : null,
+          todas: a.todas ? a.todas - 1 : null,
         },
       });
       pararRespostas = fb.ouvirRespostas(a.id, (r) => { respostas = r; desenharPlacar(); });
@@ -345,11 +414,14 @@
   async function revelar(tudo = false) {
     const p = passos[indice];
     if (!p.atividade) return;
-    if (p.atividade.tipo === "relacionar") {
-      const n = p.atividade.itens.length;
+    if (["relacionar", "multipla"].includes(p.atividade.tipo)) {
+      const n = (p.atividade.itens || p.atividade.opcoes).length;
       if (revelados >= n) return;
       revelados = tudo ? n : revelados + 1;
-      await fb.ajustarTela({ aberto: false, revelado: revelados >= n });
+      await fb.ajustarTela({
+        aberto: false, revelado: revelados >= n,
+        resposta: revelados >= n && p.atividade.corretas ? p.atividade.corretas.map((x) => x - 1).join(",") : null,
+      });
     } else {
       if (revelado) return;
       revelado = true;

@@ -40,8 +40,30 @@ export const ESTAGIOS = [
   },
   // Os estágios abaixo ainda estão com conteúdo de exemplo.
   {
-    id: "aps", nome: "APS", periodo: "mar – abr",
-    atividades: [{ tipo: "votacao", id: "aps-1", pergunta: "Quem mais se perdeu indo pra visita domiciliar?", opcoes: "turma" }],
+    id: "aps",
+    nome: "APS",
+    periodo: "mar – abr",
+    atividades: [
+      {
+        // tipo "multipla": cada um marca quantas quiser; a TV revela uma por uma.
+        // corretas: números das opções certas, contando a partir de 1.
+        tipo: "multipla",
+        id: "aps-ana",
+        titulo: "Quais dessas condutas/falas foram feitas pela Ana Careca?",
+        opcoes: [
+          "Alho vaginal",
+          "Um interno é melhor que um psicólogo para falar de sexo",
+          "Clozapina para dispneia",
+          "Sexo não reprodutivo deveria ser limitado",
+          "Risco cardiovascular é coisa de especialista",
+          "Subir e descer escada é um exame adequado para ver gonalgia",
+          "Tudo bem uma preceptora beijar um interno",
+          "TODAS",
+        ],
+        todas: 8,          // opção que marca tudo (desmarca as outras no celular)
+        corretas: [1, 2, 5, 6],
+      },
+    ],
   },
   {
     id: "mi-especialidades", nome: "MI e Especialidades", periodo: "mai – jun",
