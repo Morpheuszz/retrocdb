@@ -68,16 +68,44 @@ button {
   .marca-texto.riscar { animation: none; }
 }
 
-/* Disco de CD-R com título escrito à mão */
+/* Disco de CD-R: prata, sulcos, reflexo de arco-íris e um brilho girando devagar */
 .cd {
   width: 20em; height: 20em; border-radius: 50%; position: relative; flex: none;
-  background: conic-gradient(from 20deg, #dfe3ea, #f7f8fb, #c9ced8, #eef0f5, #d4d8e0, #f7f8fb, #dfe3ea);
-  display: flex; align-items: center; justify-content: center; box-shadow: 0 1.6em 3em rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background:
+    repeating-radial-gradient(circle, rgba(255, 255, 255, 0) 0 1.5px, rgba(60, 70, 100, 0.05) 1.5px 2.5px),
+    conic-gradient(from 30deg, rgba(255, 70, 180, 0.30), rgba(80, 200, 255, 0.32) 12%, rgba(255, 240, 90, 0.30) 24%,
+      rgba(90, 255, 170, 0.26) 36%, rgba(170, 90, 255, 0.32) 48%, rgba(255, 70, 180, 0.30) 60%,
+      rgba(80, 200, 255, 0.32) 72%, rgba(255, 240, 90, 0.30) 84%, rgba(255, 70, 180, 0.30)),
+    conic-gradient(from 20deg, #d9dde6, #fafbfd, #c2c7d2, #eef0f5, #cdd2dc, #fafbfd, #d9dde6);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 1.6em 3em rgba(0, 0, 0, 0.45), inset 0 0 0 0.25em rgba(255, 255, 255, 0.35);
 }
-.cd .escrito { position: absolute; top: 14%; left: 0; right: 0; text-align: center; font-family: var(--fonte-marcador);
-  color: var(--roxo); font-size: 2.1em; line-height: 1.05; transform: rotate(-6deg); padding: 0 1em; }
-.cd .escrito-baixo { position: absolute; bottom: 16%; left: 0; right: 0; text-align: center; font-family: var(--fonte-marcador);
-  color: var(--roxo); font-size: 1em; transform: rotate(-4deg); }
-.cd .miolo { width: 31%; height: 31%; border-radius: 50%; background: #e9ecf2; border: 1px solid #b8bfcc;
+/* anel transparente do miolo e borda externa espelhada */
+.cd::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, transparent 0 16.5%, rgba(255, 255, 255, 0.75) 17% 18%, rgba(110, 120, 150, 0.35) 18.5% 19.5%,
+    rgba(255, 255, 255, 0.45) 20% 21.5%, transparent 22.5% 95.5%, rgba(255, 255, 255, 0.85) 96.5%, rgba(110, 120, 150, 0.4) 99%);
+}
+/* faixas de luz que giram, como o reflexo de um CD de verdade */
+.cd::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 6%, rgba(255, 255, 255, 0.85) 11%, transparent 16%,
+    transparent 48%, rgba(255, 255, 255, 0.7) 58%, transparent 64%);
+  -webkit-mask: radial-gradient(circle, transparent 0 22%, #000 23%);
+  mask: radial-gradient(circle, transparent 0 22%, #000 23%);
+  animation: brilho-cd 16s linear infinite;
+}
+@keyframes brilho-cd { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cd::after { animation: none; } }
+.cd .escrito { position: absolute; top: 14%; left: 0; right: 0; text-align: center; font-family: var(--fonte-marcador); z-index: 2;
+  color: var(--roxo); font-size: 2.1em; line-height: 1.05; transform: rotate(-6deg); padding: 0 1em;
+  text-shadow: 0 0 0.25em rgba(255, 255, 255, 0.8); }
+.cd .escrito-baixo { position: absolute; bottom: 16%; left: 0; right: 0; text-align: center; font-family: var(--fonte-marcador); z-index: 2;
+  color: var(--roxo); font-size: 1em; transform: rotate(-4deg); text-shadow: 0 0 0.25em rgba(255, 255, 255, 0.8); }
+.cd .miolo { width: 31%; height: 31%; border-radius: 50%; position: relative; z-index: 2;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 40%, rgba(225, 230, 240, 0.7) 41% 100%);
+  border: 1px solid rgba(160, 168, 190, 0.8); box-shadow: inset 0 0 0.6em rgba(255, 255, 255, 0.9);
   display: flex; align-items: center; justify-content: center; }
-.cd .miolo::after { content: ""; width: 32%; height: 32%; border-radius: 50%; background: var(--mesa); }
+.cd .miolo::after { content: ""; width: 32%; height: 32%; border-radius: 50%; background: var(--mesa);
+  box-shadow: 0 0 0 0.12em rgba(255, 255, 255, 0.8), inset 0 0.15em 0.3em rgba(0, 0, 0, 0.6); }
