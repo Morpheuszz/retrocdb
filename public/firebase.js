@@ -53,6 +53,16 @@ export async function entrar(nome) {
   onDisconnect(ref(db, `jogadores/${uid}/online`)).set(false);
 }
 
+// Escuta o próprio cadastro: se a TV zerar a festa, o celular percebe e entra de novo.
+export function ouvirMeuCadastro(cb) {
+  return onValue(ref(db, `jogadores/${uid}`), (s) => cb(s.val()));
+}
+
+// Escuta a própria resposta de uma atividade (é o banco que diz se você já votou, não o celular)
+export function ouvirMinhaResposta(atividadeId, cb) {
+  return onValue(ref(db, `respostas/${atividadeId}/${uid}`), (s) => cb(s.val()));
+}
+
 // Responde a atividade aberta (votação, quiz…). Só funciona enquanto a TV deixar aberta.
 // Mandar de novo troca a resposta.
 export function responder(atividadeId, valor) {

@@ -137,7 +137,7 @@
   const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ?? padrao; } catch { return padrao; } };
 
   let nome = ler("retro-nome", "");
-  let minhas = ler("retro-respostas", {});   // { atividadeId: valor }
+  const minhas = {};                          // { atividadeId: valor }, sempre lido do banco
   let estado = { tela: "lobby" };
   let aberto = 0;                             // item aberto no "relacionar"
 
@@ -169,9 +169,22 @@
 
   function iniciar() {
     $("eu").textContent = nome;
-    let ultimoId = null;
+    // Se a festa for zerada com o celular aberto, o cadastro some: entra de novo com o mesmo nome
+    fb.ouvirMeuCadastro((eu) => { if (!eu && nome) fb.entrar(nome).catch(() => {}); });
+    let ultimoId = null, pararMinha = null;
     fb.ouvirEstado((e) => {
-      if (e.id !== ultimoId) { aberto = 0; ultimoId = e.id; }
+      if (e.id !== ultimoId) {
+        aberto = 0; ultimoId = e.id;
+        if (pararMinha) { pararMinha(); pararMinha = null; }
+        if (e.id) {
+          const id = e.id;
+          pararMinha = fb.ouvirMinhaResposta(id, (v) => {
+            const antes = minhas[id];
+            if (v == null) delete minhas[id]; else minhas[id] = v;
+            if (antes !== minhas[id] && estado.id === id) desenhar();
+          });
+        }
+      }
       estado = e; desenhar();
     });
   }
@@ -222,7 +235,7 @@
       const b = el("button", { class: "opcao", textContent: o });
       b.setAttribute("aria-pressed", String(o === minha));
       b.onclick = async () => {
-        try { await fb.responder(e.id, o); minhas[e.id] = o; guardar("retro-respostas", minhas); desenhar(); }
+        try { await fb.responder(e.id, o); minhas[e.id] = o; desenhar(); }
         catch { erro.textContent = "A votação já fechou."; }
       };
       return b;
@@ -266,7 +279,7 @@
       const v = campo.value.trim();
       if (!v) { erro.textContent = "Escreva um nome."; return; }
       botao.disabled = true;
-      try { await fb.responder(e.id, v); minhas[e.id] = v; guardar("retro-respostas", minhas); desenhar(); }
+      try { await fb.responder(e.id, v); minhas[e.id] = v; desenhar(); }
       catch { erro.textContent = "A votação já fechou."; botao.disabled = false; }
     };
     botao.onclick = enviar;
@@ -302,7 +315,7 @@
     async function salvar(nova) {
       const texto = JSON.stringify(nova);
       if (texto.length > 500) { erro.textContent = "Chegou no limite de nomes."; return; }
-      try { await fb.responder(e.id, texto); minhas[e.id] = texto; guardar("retro-respostas", minhas); desenhar(); }
+      try { await fb.responder(e.id, texto); minhas[e.id] = texto; desenhar(); }
       catch { erro.textContent = "Não deu pra salvar. A TV pode já ter começado a revelar."; }
     }
 
@@ -339,7 +352,7 @@
 
     const cabecalho = [
       el("p", { class: "rotulo", textContent: "Cirurgia" }),
-      el("h1", { textContent: perguntando ? "Você é o chefe" : "Você é o interno" }),
+      el("h1", { textContent: perguntando ? "Você é o Chefe Bitran" : "Você é o interno" }),
       el("p", { class: "apoio", textContent: perguntando
         ? "Escreva a pergunta mais terrível que um chefe faria no centro cirúrgico. Ela vai pra outra pessoa, sorteada."
         : "O chefe te fez essa pergunta. Responda, ele está olhando." }),
@@ -362,7 +375,7 @@
       const v = campo.value.trim();
       if (!v) { erro.textContent = perguntando ? "Escreva uma pergunta." : "Escreva uma resposta."; return; }
       botao.disabled = true;
-      try { await fb.responder(e.id, v); minhas[e.id] = v; guardar("retro-respostas", minhas); desenhar(); }
+      try { await fb.responder(e.id, v); minhas[e.id] = v; desenhar(); }
       catch { erro.textContent = "Não deu pra mandar. A TV pode já ter passado de tela."; botao.disabled = false; }
     };
 
@@ -404,7 +417,7 @@
       if (campo.value === "" || !Number.isFinite(n) || n < 0 || n > (d.maximo || 999)) {
         erro.textContent = `Digite um número de 0 a ${d.maximo || 999}.`; return;
       }
-      try { await fb.responder(e.id, String(n)); minhas[e.id] = String(n); guardar("retro-respostas", minhas); desenhar(); }
+      try { await fb.responder(e.id, String(n)); minhas[e.id] = String(n); desenhar(); }
       catch { erro.textContent = "A votação já fechou."; }
     };
 
@@ -452,7 +465,7 @@
         }
       }
       const texto = novo.size ? [...novo].sort((x, y) => x - y).join(",") : "-";
-      try { await fb.responder(e.id, texto); minhas[e.id] = texto; guardar("retro-respostas", minhas); desenhar(); }
+      try { await fb.responder(e.id, texto); minhas[e.id] = texto; desenhar(); }
       catch { erro.textContent = "A votação já fechou."; }
     };
 
@@ -498,7 +511,7 @@
       const texto = escolhas.map((v) => (v === null ? "-" : String(v))).join(",");
       try {
         await fb.responder(e.id, texto);
-        minhas[e.id] = texto; guardar("retro-respostas", minhas);
+        minhas[e.id] = texto;
         const proximo = escolhas.findIndex((v, j) => v === null && j > i);
         aberto = proximo >= 0 ? proximo : escolhas.findIndex((v) => v === null);
         desenhar();
