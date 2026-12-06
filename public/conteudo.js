@@ -1,7 +1,7 @@
 // conteudo.js — TUDO que aparece na apresentação fica aqui.
 // Edite os textos à vontade; não precisa mexer em mais nada.
 
-export const TITULO = "Retrospectiva 2026";
+export const TITULO = "Retrô CDB Vol. 2";
 
 // Lista de referência: vira as opções das votações com opcoes: "turma".
 // Qualquer pessoa pode entrar na festa e votar, mesmo fora dessa lista.

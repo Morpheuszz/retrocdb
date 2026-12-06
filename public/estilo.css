@@ -1,17 +1,20 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Manrope:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&display=swap");
 
 :root {
-  --tinta: #1c0f33;       /* texto principal */
-  --roxo: #351a66;        /* roxo escuro: barra, botões, cartas reveladas */
-  --roxo-medio: #5b3d99;  /* detalhes */
-  --roxo-suave: #8b7bb3;  /* textos secundários */
-  --lavanda: #efebf7;     /* painéis */
-  --linha: #ddd5ec;       /* bordas */
-  --papel: #fbfafd;       /* fundo */
-  --marca: #ffd23f;       /* amarelo */
+  /* Retrô CDB Vol. 2: CD-R gravado, encarte de papel, caneta azul e marca-texto */
+  --mesa: #1b2140;        /* fundo escuro atrás do encarte */
+  --tinta: #1b2140;       /* texto principal */
+  --roxo: #1f3fbf;        /* azul de caneta: destaques, botões, cartas reveladas */
+  --roxo-medio: #3048a8;  /* detalhes */
+  --roxo-suave: #646a88;  /* textos secundários */
+  --lavanda: #e8e9f0;     /* painéis */
+  --linha: #c9ccd8;       /* bordas */
+  --papel: #f6f6f2;       /* encarte */
+  --marca: #ffd23f;       /* marca-texto amarelo */
 
-  --fonte-titulo: "Fraunces", Georgia, serif;
-  --fonte-texto: "Manrope", system-ui, sans-serif;
+  --fonte-titulo: "Courier Prime", "Courier New", monospace;
+  --fonte-texto: "Courier Prime", "Courier New", monospace;
+  --fonte-marcador: "Permanent Marker", "Comic Sans MS", cursive;
 }
 
 * { box-sizing: border-box; }
@@ -27,11 +30,10 @@ body {
 
 h1, h2, h3 {
   font-family: var(--fonte-titulo);
-  font-weight: 650;
-  font-optical-sizing: auto;
-  line-height: 1.08;
+  font-weight: 700;
+  line-height: 1.12;
   margin: 0;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
 }
 
 button {
@@ -65,3 +67,17 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .marca-texto.riscar { animation: none; }
 }
+
+/* Disco de CD-R com título escrito à mão */
+.cd {
+  width: 20em; height: 20em; border-radius: 50%; position: relative; flex: none;
+  background: conic-gradient(from 20deg, #dfe3ea, #f7f8fb, #c9ced8, #eef0f5, #d4d8e0, #f7f8fb, #dfe3ea);
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 1.6em 3em rgba(0, 0, 0, 0.45);
+}
+.cd .escrito { position: absolute; top: 14%; left: 0; right: 0; text-align: center; font-family: var(--fonte-marcador);
+  color: var(--roxo); font-size: 2.1em; line-height: 1.05; transform: rotate(-6deg); padding: 0 1em; }
+.cd .escrito-baixo { position: absolute; bottom: 16%; left: 0; right: 0; text-align: center; font-family: var(--fonte-marcador);
+  color: var(--roxo); font-size: 1em; transform: rotate(-4deg); }
+.cd .miolo { width: 31%; height: 31%; border-radius: 50%; background: #e9ecf2; border: 1px solid #b8bfcc;
+  display: flex; align-items: center; justify-content: center; }
+.cd .miolo::after { content: ""; width: 32%; height: 32%; border-radius: 50%; background: var(--mesa); }
