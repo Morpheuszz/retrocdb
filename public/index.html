@@ -149,6 +149,9 @@
     n.append(...filhos.filter((f) => f != null));
     return n;
   };
+  // No iPhone, focar um campo sozinho (sem o dedo da pessoa) deixa o campo "selecionado" sem abrir o teclado,
+  // e aí tocar nele de novo não abre mais. Por isso o foco automático só acontece em computador.
+  const focarSePuder = (c) => { try { if (matchMedia("(hover: hover) and (pointer: fine)").matches) c.focus(); } catch {} };
   const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ?? padrao; } catch { return padrao; } };
 
@@ -164,7 +167,7 @@
   else telaNome();
 
   function telaNome() {
-    const campo = el("input", { placeholder: "Seu nome", maxLength: 30, autocomplete: "given-name" });
+    const campo = el("input", { type: "text", placeholder: "Seu nome", maxLength: 30, autocomplete: "given-name", autocapitalize: "words", enterKeyHint: "go" });
     const botao = el("button", { class: "botao", textContent: "Entrar" });
     const erro = el("p", { class: "erro" });
     const enviar = async () => {
@@ -180,7 +183,7 @@
       el("h1", { textContent: "Qual seu nome?" }),
       el("p", { class: "apoio", textContent: "É esse nome que vai aparecer na TV." }),
       campo, botao, erro);
-    campo.focus();
+    focarSePuder(campo);
   }
 
   function iniciar() {
@@ -343,7 +346,7 @@
       const v = campo.value.trim();
       if (!v) return;
       if (lista.some((n) => n.toLowerCase() === v.toLowerCase())) { erro.textContent = "Esse você já mandou."; return; }
-      salvar([...lista, v]).then(() => { const c = document.querySelector(".linha-add input"); c && c.focus(); });
+      salvar([...lista, v]).then(() => { const c = document.querySelector(".linha-add input"); c && focarSePuder(c); });
     };
     botao.onclick = adicionar;
     campo.onkeydown = (ev) => ev.key === "Enter" && adicionar();
@@ -354,7 +357,7 @@
       erro,
       lista.length ? el("p", { class: "apoio", textContent: `${lista.length} ${lista.length === 1 ? "nome enviado" : "nomes enviados"}` }) : null,
       listaVisual());
-    campo.focus();
+    focarSePuder(campo);
   }
 
   // ---------- Pergunta de chefe ----------
