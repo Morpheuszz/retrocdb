@@ -161,7 +161,7 @@
     botao.onclick = enviar;
     campo.onkeydown = (e) => e.key === "Enter" && enviar();
     $("tela").replaceChildren(
-      el("h1", { textContent: "Como te chamam na turma?" }),
+      el("h1", { textContent: "Qual seu nome?" }),
       el("p", { class: "apoio", textContent: "É esse nome que vai aparecer na TV." }),
       campo, botao, erro);
     campo.focus();
