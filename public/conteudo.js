@@ -23,7 +23,8 @@ export const ESTAGIOS = [
         tipo: "relacionar",
         id: "pq-personalidade",
         titulo: "Qual transtorno de personalidade é a cara de cada um?",
-        opcoes: "turma",
+        // Aqui o Zazaco (Isaque) entra no lugar da Amanda
+        opcoes: ["KC", "Trindas", "PP", "Pinto", "Pedo", "Dani", "Milas", "Dante", "Zazaco", "Big"],
         itens: [
           { nome: "Paranoide", grupo: "Cluster A" },
           { nome: "Esquizoide", grupo: "Cluster A" },
