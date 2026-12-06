@@ -97,6 +97,16 @@
 
   .foto-bebe { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 0.7em; background: var(--lavanda); }
 
+  /* Pergunta de chefe */
+  textarea {
+    font: inherit; width: 100%; min-height: 7.5em; padding: 0.8em 1em; border-radius: 0.6em; resize: vertical;
+    border: 2px solid var(--linha); background: #fff; color: var(--tinta);
+  }
+  textarea:focus { border-color: var(--roxo); outline: none; }
+  .fala-chefe { background: var(--roxo); color: #fff; border-radius: 0.8em; padding: 1em 1.2em; margin: 0;
+                font-family: var(--fonte-titulo); font-style: italic; font-size: 1.25em; line-height: 1.35; }
+  .fala-chefe small { display: block; font-family: var(--fonte-texto); font-style: normal; font-size: 0.65em; color: var(--marca); margin-bottom: 0.3em; }
+
   .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
   .espera h1 { font-size: 2.1em; }
   .resultado { font-size: 1.3em; }
@@ -183,6 +193,8 @@
     if (e.tela === "numero") return telaNumero();
     if (e.tela === "destino" || e.tela === "cha" || e.tela === "foto") return telaDestino();
     if (e.tela === "mural") return telaMural();
+    if (e.tela === "chefe-pergunta" || e.tela === "chefe-resposta") return telaChefe();
+    if (e.tela === "chefe-revelacao") return espera("Cirurgia", "Olha pra TV.", "Agora vai sair quem perguntou e quem respondeu.");
     if (e.tela === "votacao" || e.tela === "quem-disse" || e.tela === "dilema") return telaVotacao();
     espera("", "Olha pra TV.");
   }
@@ -312,6 +324,51 @@
       lista.length ? el("p", { class: "apoio", textContent: `${lista.length} ${lista.length === 1 ? "nome enviado" : "nomes enviados"}` }) : null,
       listaVisual());
     campo.focus();
+  }
+
+  // ---------- Pergunta de chefe ----------
+  function telaChefe() {
+    const e = estado, d = e.dados || {};
+    const perguntando = e.tela === "chefe-pergunta";
+    const minha = minhas[e.id];
+    const recebida = perguntando ? null : (d.distribuicao || {})[fb.meuId()];
+
+    if (!perguntando && !recebida) {
+      return espera("Cirurgia", "Você não recebeu pergunta.", "Só recebe quem mandou uma na tela anterior. Fica de olho na TV.");
+    }
+
+    const cabecalho = [
+      el("p", { class: "rotulo", textContent: "Cirurgia" }),
+      el("h1", { textContent: perguntando ? "Você é o chefe" : "Você é o interno" }),
+      el("p", { class: "apoio", textContent: perguntando
+        ? "Escreva a pergunta mais terrível que um chefe faria no centro cirúrgico. Ela vai pra outra pessoa, sorteada."
+        : "O chefe te fez essa pergunta. Responda, ele está olhando." }),
+      recebida ? el("p", { class: "fala-chefe" }, el("small", { textContent: "O chefe pergunta" }), recebida) : null,
+    ];
+
+    if (!e.aberto) {
+      return $("tela").replaceChildren(...cabecalho,
+        el("p", { class: "resultado", textContent: minha ? `Você ${perguntando ? "perguntou" : "respondeu"}: ${minha}` : "Você não mandou nada." }));
+    }
+
+    const limite = perguntando ? 200 : 300;
+    const campo = el("textarea", { maxLength: limite, placeholder: perguntando ? "Sua pergunta de chefe" : "Sua resposta", value: minha || "" });
+    const contador = el("p", { class: "apoio" });
+    const contar = () => (contador.textContent = `${campo.value.length}/${limite}`);
+    campo.oninput = contar; contar();
+    const erro = el("p", { class: "erro" });
+    const botao = el("button", { class: "botao", textContent: minha ? "Trocar" : perguntando ? "Mandar pergunta" : "Mandar resposta" });
+    botao.onclick = async () => {
+      const v = campo.value.trim();
+      if (!v) { erro.textContent = perguntando ? "Escreva uma pergunta." : "Escreva uma resposta."; return; }
+      botao.disabled = true;
+      try { await fb.responder(e.id, v); minhas[e.id] = v; guardar("retro-respostas", minhas); desenhar(); }
+      catch { erro.textContent = "Não deu pra mandar. A TV pode já ter passado de tela."; botao.disabled = false; }
+    };
+
+    $("tela").replaceChildren(...cabecalho, campo, contador, botao,
+      minha ? el("p", { class: "apoio", textContent: "Mandado. Dá pra trocar até a TV passar pra próxima tela." }) : null,
+      erro);
   }
 
   // ---------- Número ----------

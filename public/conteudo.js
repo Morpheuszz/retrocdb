@@ -155,8 +155,22 @@ export const ESTAGIOS = [
     ],
   },
   {
-    id: "cirurgia", nome: "Cirurgia", periodo: "nov – dez",
-    atividades: [{ tipo: "votacao", id: "cirurgia-1", pergunta: "Quem quase desmaiou no centro cirúrgico?", opcoes: "turma" }],
+    id: "cirurgia",
+    nome: "Cirurgia",
+    periodo: "nov – dez",
+    // Pergunta de chefe, em três telas:
+    // 1. cada um escreve a pior pergunta que um chefe faria;
+    // 2. as perguntas são sorteadas e cada um responde a de outra pessoa;
+    // 3. a TV revela, uma por uma, quem perguntou e quem respondeu.
+    atividades: [
+      { tipo: "chefe-pergunta", id: "cir-perguntas", titulo: "Pergunta de chefe",
+        contexto: "No centro cirúrgico, o chefe pergunta e o interno, de mão lavada e sem ter pra onde fugir, responde. Hoje vocês são o chefe.",
+        instrucao: "Escreva a pergunta mais terrível que um chefe faria. Ela vai ser sorteada pra outra pessoa responder." },
+      { tipo: "chefe-resposta", id: "cir-respostas", de: "cir-perguntas", titulo: "Agora você é o interno",
+        contexto: "Cada um recebeu, no celular, a pergunta de outra pessoa. Ninguém sabe de quem veio. Responda como se o chefe estivesse olhando." },
+      { tipo: "chefe-revelacao", id: "cir-revelacao", perguntas: "cir-perguntas", respostas: "cir-respostas",
+        titulo: "Quem perguntou, quem respondeu" },
+    ],
   },
 ];
 

@@ -56,7 +56,7 @@ export async function entrar(nome) {
 // Responde a atividade aberta (votação, quiz…). Só funciona enquanto a TV deixar aberta.
 // Mandar de novo troca a resposta.
 export function responder(atividadeId, valor) {
-  return set(ref(db, `respostas/${atividadeId}/${uid}`), String(valor).slice(0, 100));
+  return set(ref(db, `respostas/${atividadeId}/${uid}`), String(valor).slice(0, 500));
 }
 
 // Marca ou desmarca uma casa da cartela de bingo.
@@ -104,6 +104,11 @@ export function ouvirRespostas(atividadeId, cb) {
 // Cartelas de bingo de todo mundo: { uid: { casa: true } }
 export function ouvirBingo(cb) {
   return onValue(ref(db, "bingo"), (s) => cb(s.val() || {}));
+}
+
+// Lê as respostas de uma atividade uma vez só: { uid: valor }
+export async function lerRespostas(atividadeId) {
+  return (await get(ref(db, `respostas/${atividadeId}`))).val() || {};
 }
 
 export function limparRespostas(atividadeId) {

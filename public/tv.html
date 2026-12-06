@@ -180,6 +180,20 @@
   .foto-rodada img { max-width: 100%; max-height: 58vh; object-fit: contain; border-radius: 0.5em;
                      box-shadow: 0 1em 2.5em rgba(28, 15, 51, 0.25); }
 
+  /* Pergunta de chefe */
+  .chefe-contexto { font-size: 1.35em; max-width: 40em; margin: 0.9em 0 0; color: var(--roxo-medio); }
+  .chefe-palco { margin-top: 1.6em; flex: 1; display: flex; flex-direction: column; justify-content: center;
+                 background: var(--lavanda); border-radius: 1.4em; padding: 2em 2.6em; }
+  .chefe-palco .fala { font-family: var(--fonte-titulo); font-style: italic; font-weight: 500; font-size: 2.6em; line-height: 1.25; max-width: 28ch; margin: 0; }
+  .chefe-palco .quem { display: flex; gap: 3em; margin-top: 1.6em; font-size: 1.2em; color: var(--roxo-medio); flex-wrap: wrap; }
+  .chefe-palco .quem strong { display: block; font-family: var(--fonte-titulo); font-size: 1.8em; color: var(--tinta); }
+  .chefe-palco .resposta { margin-top: 1.4em; background: var(--roxo); color: #fff; border-radius: 1em; padding: 1.2em 1.6em;
+                           font-size: 1.6em; line-height: 1.4; max-width: 38em; animation: surgir 500ms cubic-bezier(.2, .9, .3, 1.2) both; }
+  .chefe-palco .resposta small { display: block; font-size: 0.6em; color: var(--marca); margin-bottom: 0.3em; }
+  .chefe-palco.capa { align-items: flex-start; }
+  .chefe-palco .nomes li { background: #fff; }
+  .chefe-palco .grande { font-family: var(--fonte-titulo); font-size: 5em; font-weight: 700; color: var(--roxo); line-height: 1; }
+
   .fim { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .fim .titulo-grande { font-size: 6em; }
 
@@ -316,6 +330,13 @@
 
   function telaAtividade(p) {
     const a = p.atividade;
+    if (a.tipo.startsWith("chefe-")) {
+      return el("div", { style: "display:flex;flex-direction:column;flex:1;min-height:0" },
+        el("p", { class: "rotulo", textContent: p.estagio.nome }),
+        el("h1", { class: "titulo-grande compacto", textContent: a.titulo }),
+        a.contexto ? el("p", { class: "chefe-contexto", textContent: a.contexto }) : null,
+        el("div", { id: "placar", style: "display:flex;flex-direction:column;flex:1" }));
+    }
     if (a.tipo === "foto") {
       const fotos = p.estagio.atividades.filter((x) => x.tipo === "foto");
       return el("div", { style: "display:flex;flex-direction:column;flex:1;min-height:0" },
@@ -366,6 +387,7 @@
     if (a.tipo === "dilema") return desenharDilema(alvo, a);
     if (a.tipo === "numero") return desenharNumero(alvo, a);
     if (a.tipo === "destino" || a.tipo === "foto") return desenharDestino(alvo, a);
+    if (a.tipo.startsWith("chefe-")) return desenharChefe(alvo, a);
     if (a.tipo === "cha") return desenharCha(alvo, a);
     if (a.tipo === "mural") return desenharMural(alvo, a);
 
@@ -669,6 +691,76 @@
       el("p", { class: "progresso", textContent: `${revelados} de ${muralOrdem.length}` }));
   }
 
+  // ---------- Pergunta de chefe ----------
+  // Sorteio guardado no navegador da TV, pra não mudar se você voltar uma tela.
+  const chaveSorteio = (id) => `retro-chefe-${id}`;
+  let chefe = null;   // na revelação: { pares: [{autor, alvo, pergunta, resposta}], ordem }
+
+  async function sortearPerguntas(a) {
+    const perguntas = await fb.lerRespostas(a.de);
+    const autores = Object.keys(perguntas).filter((u) => String(perguntas[u] || "").trim());
+    let salvo = null;
+    try { salvo = JSON.parse(localStorage.getItem(chaveSorteio(a.id))); } catch {}
+    const mesmos = salvo && salvo.length === autores.length && salvo.every((p) => autores.includes(p.autor) && perguntas[p.autor] === p.pergunta);
+    if (mesmos) return salvo;
+    // Embaralha e passa a pergunta de cada um pro próximo da roda: ninguém recebe a própria
+    const roda = autores.map((u) => ({ u, s: Math.random() })).sort((x, y) => x.s - y.s).map((x) => x.u);
+    const pares = roda.length < 2 ? [] : roda.map((autor, i) => ({ autor, alvo: roda[(i + 1) % roda.length], pergunta: perguntas[autor] }));
+    try { localStorage.setItem(chaveSorteio(a.id), JSON.stringify(pares)); } catch {}
+    return pares;
+  }
+
+  async function carregarRevelacao(a) {
+    const resposta = passos.find((q) => q.atividade?.id === a.respostas)?.atividade;
+    const pares = resposta ? await sortearPerguntas(resposta) : [];
+    const respostasChefe = await fb.lerRespostas(a.respostas);
+    chefe = { pares: pares.map((p) => ({ ...p, resposta: respostasChefe[p.alvo] || null })).map((p) => ({ ...p, s: Math.random() })).sort((x, y) => x.s - y.s) };
+  }
+
+  function desenharChefe(alvo, a) {
+    const online = Object.values(jogadores).filter((p) => p.online).length;
+
+    if (a.tipo === "chefe-pergunta") {
+      const autores = Object.entries(respostas.porPessoa).filter(([u, v]) => nomeDe(u) && String(v).trim()).map(([u]) => nomeDe(u)).sort();
+      return alvo.replaceChildren(el("div", { class: "chefe-palco capa" },
+        el("div", { class: "grande", textContent: String(autores.length) }),
+        el("p", { textContent: `${autores.length === 1 ? "pergunta escrita" : "perguntas escritas"} de ${Math.max(online, autores.length)} pessoas` }),
+        autores.length ? el("ul", { class: "nomes" }, ...autores.map((n) => el("li", { textContent: n }))) : null));
+    }
+
+    if (a.tipo === "chefe-resposta") {
+      const pares = chefe?.sorteio || [];
+      const responderam = pares.filter((p) => String(respostas.porPessoa[p.alvo] || "").trim());
+      const faltam = pares.filter((p) => !String(respostas.porPessoa[p.alvo] || "").trim()).map((p) => nomeDe(p.alvo)).filter(Boolean).sort();
+      if (!pares.length) return alvo.replaceChildren(el("div", { class: "chefe-palco capa" },
+        el("p", { textContent: "Precisa de pelo menos duas perguntas pra sortear. Volte uma tela e peça pro pessoal escrever." })));
+      return alvo.replaceChildren(el("div", { class: "chefe-palco capa" },
+        el("div", { class: "grande", textContent: `${responderam.length} de ${pares.length}` }),
+        el("p", { textContent: "já responderam" }),
+        faltam.length ? el("p", { class: "apoio", textContent: `Faltam: ${faltam.join(", ")}` }) : null));
+    }
+
+    // Revelação: cada "Revelar" avança meio passo (pergunta, depois quem perguntou, quem respondeu e a resposta)
+    if (!chefe?.pares) return alvo.replaceChildren(el("div", { class: "chefe-palco capa" }, el("p", { textContent: "Carregando…" })));
+    const n = chefe.pares.length;
+    if (!n) return alvo.replaceChildren(el("div", { class: "chefe-palco capa" }, el("p", { textContent: "Ninguém mandou pergunta." })));
+    if (revelados === 0) {
+      return alvo.replaceChildren(el("div", { class: "chefe-palco capa" },
+        el("div", { class: "grande", textContent: String(n) }),
+        el("p", { textContent: `${n === 1 ? "pergunta" : "perguntas"} pra revelar. Aperte Revelar pra começar.` })));
+    }
+    const k = Math.ceil(revelados / 2) - 1;
+    const par = chefe.pares[k];
+    const completo = revelados % 2 === 0;
+    alvo.replaceChildren(el("div", { class: "chefe-palco" },
+      el("p", { class: "rotulo", textContent: `Pergunta ${k + 1} de ${n}` }),
+      el("p", { class: "fala", textContent: `“${par.pergunta}”` }),
+      completo ? el("div", { class: "quem" },
+        el("div", {}, "Perguntou", el("strong", { textContent: nomeDe(par.autor) || "alguém que saiu" })),
+        el("div", {}, "Respondeu", el("strong", { textContent: nomeDe(par.alvo) || "alguém que saiu" }))) : null,
+      completo ? el("div", { class: "resposta" }, el("small", { textContent: "Resposta" }), par.resposta || "Não respondeu. O chefe anotou.") : null));
+  }
+
   function telaFim() {
     return el("div", { class: "fim" },
       el("h1", { class: "titulo-grande" }, el("span", { class: "marca-texto riscar", textContent: FIM.titulo })),
@@ -680,13 +772,13 @@
     if (i < 0 || i >= passos.length) return;
     indice = i;
     try { localStorage.setItem("retro-passo", String(i)); } catch {}
-    revelado = false; revelados = 0; muralOrdem = null;
+    revelado = false; revelados = 0; muralOrdem = null; chefe = null;
     respostas = { porPessoa: {}, contagem: {}, total: 0 };
     if (pararRespostas) { pararRespostas(); pararRespostas = null; }
 
     const p = passos[i];
     desenharLista();
-    $("btn-revelar").disabled = !p.atividade;
+    $("btn-revelar").disabled = !p.atividade || ["chefe-pergunta", "chefe-resposta"].includes(p.atividade.tipo);
 
     const palco = $("palco");
     if (p.tipo === "lobby") { palco.replaceChildren(telaLobby()); desenharNomes(); }
@@ -699,6 +791,13 @@
     else if (p.tipo === "fim") await fb.mudarTela({ tela: "fim", dados: { titulo: FIM.titulo } });
     else {
       const a = p.atividade;
+      let distribuicao = null;
+      if (a.tipo === "chefe-resposta") {
+        const sorteio = await sortearPerguntas(a);
+        chefe = { sorteio };
+        distribuicao = Object.fromEntries(sorteio.map((x) => [x.alvo, x.pergunta]));
+      }
+      if (a.tipo === "chefe-revelacao") carregarRevelacao(a).then(() => desenharPlacar());
       await fb.mudarTela({
         tela: a.tipo, id: a.id, aberto: true,
         dados: {
@@ -716,6 +815,8 @@
           instrucao: a.instrucao || null,
           foto: a.foto || null,
           numero: a.tipo === "foto" ? p.estagio.atividades.filter((x) => x.tipo === "foto").indexOf(a) + 1 : null,
+          contexto: a.contexto || null,
+          distribuicao,
         },
       });
       pararRespostas = fb.ouvirRespostas(a.id, (r) => { respostas = r; desenharPlacar(); });
@@ -726,6 +827,14 @@
   async function revelar(tudo = false) {
     const p = passos[indice];
     if (!p.atividade) return;
+    if (p.atividade.tipo === "chefe-revelacao") {
+      const total = (chefe?.pares?.length || 0) * 2;
+      if (!total || revelados >= total) return;
+      revelados = tudo ? total : revelados + 1;
+      if (revelados === 1) await fb.ajustarTela({ aberto: false });
+      return desenharPlacar();
+    }
+    if (p.atividade.tipo === "chefe-pergunta" || p.atividade.tipo === "chefe-resposta") return;
     if (p.atividade.tipo === "mural") {
       if (!muralOrdem) {
         const todos = Object.entries(respostas.porPessoa).filter(([uid]) => nomeDe(uid)).flatMap(([, s]) => lerLista(s));
@@ -758,6 +867,7 @@
   $("btn-revelar").onclick = (ev) => revelar(ev.shiftKey);
   $("btn-zerar").onclick = async () => {
     if (!confirm("Apagar jogadores, votos e voltar para a entrada?")) return;
+    try { Object.keys(localStorage).filter((k) => k.startsWith("retro-chefe-")).forEach((k) => localStorage.removeItem(k)); } catch {}
     await fb.zerarFesta(); irPara(0);
   };
 
