@@ -107,6 +107,22 @@
                 font-family: var(--fonte-titulo); font-style: italic; font-size: 1.25em; line-height: 1.35; }
   .fala-chefe small { display: block; font-family: var(--fonte-texto); font-style: normal; font-size: 0.65em; color: var(--marca); margin-bottom: 0.3em; }
 
+  /* Quem eu sou? */
+  .vez-card { background: var(--roxo); color: #fff; border-radius: 0.8em; padding: 1em 1.2em; margin: 0; }
+  .vez-card small { display: block; color: var(--marca); margin-bottom: 0.2em; }
+  .vez-card strong { display: block; font-family: var(--fonte-marcador); font-weight: 400; font-size: 1.9em; line-height: 1.15; }
+  .vez-card.minha { background: var(--marca); color: var(--tinta); }
+  .vez-card.minha small { color: var(--tinta); }
+  .eu-card { border: 2px dashed var(--roxo); border-radius: 0.8em; padding: 0.8em 1.1em; margin: 0; }
+  .eu-card strong { font-family: var(--fonte-marcador); font-weight: 400; font-size: 1.4em; color: var(--roxo); }
+  .lista-eusou { display: grid; gap: 0.45em; }
+  .lista-eusou div { display: flex; justify-content: space-between; gap: 1em; align-items: baseline;
+                     background: #fff; border: 2px solid var(--linha); border-radius: 0.6em; padding: 0.6em 0.9em; }
+  .lista-eusou div.atual { border-color: var(--roxo); background: var(--lavanda); }
+  .lista-eusou div.acertou { opacity: 0.55; }
+  .lista-eusou span { color: var(--roxo-suave); }
+  .lista-eusou b { font-family: var(--fonte-marcador); font-weight: 400; font-size: 1.15em; color: var(--roxo); text-align: right; }
+
   .espera { margin: auto 0; text-align: center; display: grid; gap: 0.6em; }
   .espera h1 { font-size: 2.1em; }
   .resultado { font-size: 1.3em; }
@@ -207,6 +223,8 @@
     if (e.tela === "destino" || e.tela === "cha" || e.tela === "foto") return telaDestino();
     if (e.tela === "mural") return telaMural();
     if (e.tela === "chefe-pergunta" || e.tela === "chefe-resposta") return telaChefe();
+    if (e.tela === "eusou-escrever") return telaEuSouEscrever();
+    if (e.tela === "eusou-jogo") return telaEuSouJogo();
     if (e.tela === "chefe-revelacao") return espera("Cirurgia", "Olha pra TV.", "Agora vai sair quem perguntou e quem respondeu.");
     if (e.tela === "votacao" || e.tela === "quem-disse" || e.tela === "dilema") return telaVotacao();
     espera("", "Olha pra TV.");
@@ -382,6 +400,59 @@
     $("tela").replaceChildren(...cabecalho, campo, contador, botao,
       minha ? el("p", { class: "apoio", textContent: "Mandado. Dá pra trocar até a TV passar pra próxima tela." }) : null,
       erro);
+  }
+
+  // ---------- Quem eu sou? ----------
+  function telaEuSouEscrever() {
+    const e = estado;
+    const minha = minhas[e.id];
+    const cabecalho = [
+      el("p", { class: "rotulo", textContent: "Quem eu sou?" }),
+      el("h1", { textContent: "Escreva um personagem" }),
+      el("p", { class: "apoio", textContent: "Famoso, de série, de desenho ou alguém que a turma conhece. Ele vai ser sorteado pra outra pessoa adivinhar." }),
+    ];
+    if (!e.aberto) return $("tela").replaceChildren(...cabecalho, el("p", { class: "resultado", textContent: minha ? `Você escreveu: ${minha}` : "Você não escreveu." }));
+    const campo = el("input", { placeholder: "Ex.: Shrek", maxLength: 60, value: minha || "", autocomplete: "off" });
+    const erro = el("p", { class: "erro" });
+    const botao = el("button", { class: "botao", textContent: minha ? "Trocar" : "Mandar" });
+    const enviar = async () => {
+      const v = campo.value.trim();
+      if (!v) { erro.textContent = "Escreva um personagem."; return; }
+      botao.disabled = true;
+      try { await fb.responder(e.id, v); minhas[e.id] = v; desenhar(); }
+      catch { erro.textContent = "Não deu pra mandar. A TV pode já ter passado de tela."; botao.disabled = false; }
+    };
+    botao.onclick = enviar;
+    campo.onkeydown = (ev) => ev.key === "Enter" && enviar();
+    $("tela").replaceChildren(...cabecalho, campo, botao,
+      minha ? el("p", { class: "apoio", textContent: "Mandado. Dá pra trocar até a TV começar o jogo." }) : null, erro);
+  }
+
+  function telaEuSouJogo() {
+    const e = estado, d = e.dados || {};
+    const dist = d.distribuicao || {};
+    const ordem = (d.ordem || Object.keys(dist)).filter((u) => dist[u]);
+    const eu = fb.meuId();
+    const acertaram = e.acertaram || {};
+    const todos = ordem.length && ordem.every((u) => acertaram[u]);
+
+    const topo = [];
+    if (todos) topo.push(el("p", { class: "vez-card" }, el("small", { textContent: "Fim de jogo" }), el("strong", { textContent: "Todo mundo descobriu!" })));
+    else if (e.vez === eu) topo.push(el("p", { class: "vez-card minha" }, el("small", { textContent: "Sua vez" }),
+      el("strong", { textContent: "Faça perguntas de sim ou não" })));
+    else if (e.vez && dist[e.vez]) topo.push(el("p", { class: "vez-card" }, el("small", { textContent: `Vez de ${dist[e.vez].nome}, que é` }),
+      el("strong", { textContent: dist[e.vez].personagem })));
+
+    if (dist[eu]) topo.push(el("p", { class: "eu-card" }, "Você é: ", el("strong", { textContent: acertaram[eu] ? dist[eu].personagem : "???" })));
+    else topo.push(el("p", { class: "apoio", textContent: "Você não está nessa rodada, mas pode ajudar a responder." }));
+
+    const outros = ordem.filter((u) => u !== eu);
+    $("tela").replaceChildren(
+      el("p", { class: "rotulo", textContent: "Quem eu sou?" }),
+      ...topo,
+      el("p", { class: "apoio", textContent: "Quem é cada um:" }),
+      el("div", { class: "lista-eusou" }, ...outros.map((u) => el("div", { class: (u === e.vez && !todos ? "atual" : "") + (acertaram[u] ? " acertou" : "") },
+        el("span", { textContent: `${dist[u].nome}${acertaram[u] ? " ✓" : ""}` }), el("b", { textContent: dist[u].personagem })))));
   }
 
   // ---------- Número ----------

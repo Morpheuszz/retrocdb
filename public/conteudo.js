@@ -173,6 +173,20 @@ export const ESTAGIOS = [
         titulo: "Quem perguntou, quem respondeu" },
     ],
   },
+  {
+    id: "quem-sou",
+    nome: "Quem eu sou?",
+    periodo: "bônus",
+    // 1. cada um escreve um personagem (famoso, ficção ou alguém que a turma conhece);
+    // 2. os personagens são sorteados: ninguém recebe o próprio. Cada celular mostra quem é cada um,
+    //    menos o próprio. Na vez de alguém, a pessoa faz perguntas de sim ou não até adivinhar.
+    atividades: [
+      { tipo: "eusou-escrever", id: "eusou-personagens", titulo: "Quem eu sou?",
+        contexto: "Cada um escreve um personagem no celular. Pode ser famoso, de série, de desenho ou alguém que a turma conhece. Ele vai ser sorteado pra outra pessoa." },
+      { tipo: "eusou-jogo", id: "eusou-jogo", de: "eusou-personagens", titulo: "Quem eu sou?",
+        contexto: "Ninguém precisa segurar papel na testa: o celular de cada um mostra quem é todo mundo, menos você. Na sua vez, faça perguntas de sim ou não até descobrir." },
+    ],
+  },
 ];
 
 // Última tela.

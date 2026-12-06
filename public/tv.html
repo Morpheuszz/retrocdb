@@ -201,6 +201,21 @@
   .chefe-palco .nomes li { background: #fff; }
   .chefe-palco .grande { font-family: var(--fonte-titulo); font-size: 5em; font-weight: 700; color: var(--roxo); line-height: 1; }
 
+  /* Quem eu sou? */
+  .eusou-vez { font-size: 1.3em; color: var(--roxo-suave); }
+  .eusou-vez strong { display: block; font-family: var(--fonte-marcador); font-weight: 400; font-size: 3.2em; line-height: 1.1; color: var(--roxo); }
+  .eusou-lista { list-style: none; margin: 1.2em 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5em; }
+  .eusou-lista button { width: 100%; text-align: left; padding: 0.6em 0.9em; border-radius: 0.5em; background: #fff;
+                        border: 1px solid var(--linha); color: var(--tinta); display: grid; gap: 0.1em; }
+  .eusou-lista button strong { font-size: 1.1em; }
+  .eusou-lista button small { color: var(--roxo-suave); }
+  .eusou-lista .atual button { background: var(--roxo); border-color: var(--roxo); color: #fff; }
+  .eusou-lista .atual button small { color: var(--marca); }
+  .eusou-lista .acertou button strong::after { content: " ✓"; color: var(--roxo); }
+  .eusou-acoes { display: flex; gap: 0.8em; margin-top: 1.4em; }
+  .eusou-acoes button { padding: 0.7em 1.4em; border-radius: 0.5em; font-weight: 700; font-size: 1.05em; background: var(--lavanda); color: var(--tinta); }
+  .eusou-acoes button.principal { background: var(--marca); color: var(--tinta); }
+
   .fim { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 3em; }
   .fim .titulo-grande { font-size: 6em; }
 
@@ -345,7 +360,7 @@
 
   function telaAtividade(p) {
     const a = p.atividade;
-    if (a.tipo.startsWith("chefe-")) {
+    if (a.tipo.startsWith("chefe-") || a.tipo.startsWith("eusou-")) {
       return el("div", { style: "display:flex;flex-direction:column;flex:1;min-height:0" },
         el("p", { class: "rotulo", textContent: p.estagio.nome }),
         el("h1", { class: "titulo-grande compacto", textContent: a.titulo }),
@@ -416,6 +431,7 @@
     if (a.tipo === "numero") return desenharNumero(alvo, a);
     if (a.tipo === "destino" || a.tipo === "foto") return desenharDestino(alvo, a);
     if (a.tipo.startsWith("chefe-")) return desenharChefe(alvo, a);
+    if (a.tipo.startsWith("eusou-")) return desenharEuSou(alvo, a);
     if (a.tipo === "cha") return desenharCha(alvo, a);
     if (a.tipo === "mural") return desenharMural(alvo, a);
 
@@ -789,6 +805,69 @@
       completo ? el("div", { class: "resposta" }, el("small", { textContent: "Resposta" }), par.resposta || "Não respondeu. O chefe anotou.") : null));
   }
 
+  // ---------- Quem eu sou? ----------
+  // Usa o mesmo sorteio em roda do Chefe Bitran: cada um recebe o personagem que outra pessoa escreveu.
+  let eusou = null;   // { pares: [{autor, alvo, pergunta}], vez: índice, acertaram: {uid: true} }
+  const chaveEuSou = (id) => `retro-eusou-${id}`;
+
+  function salvarEuSou(a) {
+    try { localStorage.setItem(chaveEuSou(a.id), JSON.stringify({ vez: eusou.vez, acertaram: eusou.acertaram })); } catch {}
+    const alvoDaVez = eusou.pares[eusou.vez]?.alvo || null;
+    fb.ajustarTela({ vez: alvoDaVez, acertaram: eusou.acertaram });
+    desenharPlacar();
+  }
+  function euSouProxima(a, acertou) {
+    if (!eusou?.pares.length) return;
+    const atual = eusou.pares[eusou.vez];
+    if (acertou && atual) eusou.acertaram = { ...eusou.acertaram, [atual.alvo]: true };
+    const n = eusou.pares.length;
+    for (let passo = 1; passo <= n; passo++) {
+      const i = (eusou.vez + passo) % n;
+      if (!eusou.acertaram[eusou.pares[i].alvo]) { eusou.vez = i; return salvarEuSou(a); }
+    }
+    salvarEuSou(a);   // todo mundo acertou
+  }
+
+  function desenharEuSou(alvo, a) {
+    const online = Object.values(jogadores).filter((p) => p.online).length;
+    if (a.tipo === "eusou-escrever") {
+      const autores = Object.entries(respostas.porPessoa).filter(([u, v]) => nomeDe(u) && String(v).trim()).map(([u]) => nomeDe(u)).sort();
+      return alvo.replaceChildren(el("div", { class: "chefe-palco capa" },
+        el("div", { class: "grande", textContent: String(autores.length) }),
+        el("p", { textContent: `${autores.length === 1 ? "personagem escrito" : "personagens escritos"} de ${Math.max(online, autores.length)} pessoas` }),
+        autores.length ? el("ul", { class: "nomes" }, ...autores.map((n) => el("li", { textContent: n }))) : null));
+    }
+
+    if (!eusou?.pares.length) return alvo.replaceChildren(el("div", { class: "chefe-palco capa" },
+      el("p", { textContent: "Precisa de pelo menos dois personagens pra sortear. Volte uma tela e peça pro pessoal escrever." })));
+
+    const todosAcertaram = eusou.pares.every((p) => eusou.acertaram[p.alvo]);
+    const daVez = eusou.pares[eusou.vez];
+    const acertaram = eusou.pares.filter((p) => eusou.acertaram[p.alvo]).length;
+
+    const lista = el("ul", { class: "eusou-lista" }, ...eusou.pares.map((p, i) => {
+      const acertou = !!eusou.acertaram[p.alvo];
+      const b = el("button", {}, el("strong", { textContent: nomeDe(p.alvo) || "alguém que saiu" }),
+        el("small", { textContent: acertou ? `era ${p.pergunta}` : i === eusou.vez ? "jogando agora" : "esperando" }));
+      b.onclick = () => { eusou.vez = i; salvarEuSou(a); };
+      return el("li", { class: (i === eusou.vez && !todosAcertaram ? "atual" : "") + (acertou ? " acertou" : "") }, b);
+    }));
+
+    const acertouBtn = el("button", { class: "principal", textContent: "Acertou (A)" });
+    acertouBtn.onclick = () => euSouProxima(a, true);
+    const pularBtn = el("button", { textContent: "Passar a vez (R)" });
+    pularBtn.onclick = () => euSouProxima(a, false);
+
+    alvo.replaceChildren(el("div", { class: "chefe-palco capa" },
+      todosAcertaram
+        ? el("div", { class: "eusou-vez" }, "Fim de jogo", el("strong", { textContent: "Todo mundo descobriu!" }))
+        : el("div", { class: "eusou-vez" }, "Vez de", el("strong", { textContent: nomeDe(daVez.alvo) || "alguém que saiu" }),
+            "Perguntas de sim ou não. O resto da turma responde olhando o celular."),
+      lista,
+      el("p", { class: "apoio", textContent: `${acertaram} de ${eusou.pares.length} já descobriram` }),
+      todosAcertaram ? null : el("div", { class: "eusou-acoes" }, acertouBtn, pularBtn)));
+  }
+
   function telaFim() {
     return el("div", { class: "fim" },
       el("div", {},
@@ -805,13 +884,13 @@
     const minha = ++navegacao;
     indice = i;
     try { localStorage.setItem("retro-passo", String(i)); } catch {}
-    revelado = false; revelados = 0; muralOrdem = null; chefe = null;
+    revelado = false; revelados = 0; muralOrdem = null; chefe = null; eusou = null;
     respostas = { porPessoa: {}, contagem: {}, total: 0 };
     if (pararRespostas) { pararRespostas(); pararRespostas = null; }
 
     const p = passos[i];
     desenharLista();
-    $("btn-revelar").disabled = !p.atividade || ["chefe-pergunta", "chefe-resposta"].includes(p.atividade.tipo);
+    $("btn-revelar").disabled = !p.atividade || ["chefe-pergunta", "chefe-resposta", "eusou-escrever"].includes(p.atividade.tipo);
 
     const palco = $("palco");
     if (p.tipo === "lobby") { palco.replaceChildren(telaLobby()); desenharNomes(); }
@@ -831,9 +910,19 @@
         chefe = { sorteio };
         distribuicao = Object.fromEntries(sorteio.map((x) => [x.alvo, x.pergunta]));
       }
+      let extra = {};
+      if (a.tipo === "eusou-jogo") {
+        const sorteio = await sortearPerguntas(a);
+        if (minha !== navegacao) return;
+        let salvo = {};
+        try { salvo = JSON.parse(localStorage.getItem(chaveEuSou(a.id))) || {}; } catch {}
+        eusou = { pares: sorteio, vez: Math.min(salvo.vez || 0, Math.max(0, sorteio.length - 1)), acertaram: salvo.acertaram || {} };
+        distribuicao = Object.fromEntries(sorteio.map((x) => [x.alvo, { nome: nomeDe(x.alvo) || "?", personagem: x.pergunta }]));
+        extra = { vez: sorteio[eusou.vez]?.alvo || null, acertaram: eusou.acertaram, ordem: sorteio.map((x) => x.alvo) };
+      }
       if (a.tipo === "chefe-revelacao") carregarRevelacao(a).then((dados) => { if (minha === navegacao) { chefe = dados; desenharPlacar(); } });
       await fb.mudarTela({
-        tela: a.tipo, id: a.id, aberto: true,
+        tela: a.tipo, id: a.id, aberto: true, vez: extra.vez ?? null, acertaram: extra.acertaram ?? null,
         dados: {
           estagio: p.estagio.nome,
           pergunta: a.titulo || a.pergunta || "Quem disse isso?",
@@ -851,6 +940,7 @@
           numero: a.tipo === "foto" ? p.estagio.atividades.filter((x) => x.tipo === "foto").indexOf(a) + 1 : null,
           contexto: a.contexto || null,
           distribuicao,
+          ordem: extra.ordem ?? null,
         },
       });
       if (minha !== navegacao) return;
@@ -869,7 +959,8 @@
       if (revelados === 1) await fb.ajustarTela({ aberto: false });
       return desenharPlacar();
     }
-    if (p.atividade.tipo === "chefe-pergunta" || p.atividade.tipo === "chefe-resposta") return;
+    if (p.atividade.tipo === "chefe-pergunta" || p.atividade.tipo === "chefe-resposta" || p.atividade.tipo === "eusou-escrever") return;
+    if (p.atividade.tipo === "eusou-jogo") return euSouProxima(p.atividade, false);
     if (p.atividade.tipo === "mural") {
       if (!muralOrdem) {
         const todos = Object.entries(respostas.porPessoa).filter(([uid]) => nomeDe(uid)).flatMap(([, s]) => lerLista(s));
@@ -902,7 +993,7 @@
   $("btn-revelar").onclick = (ev) => revelar(ev.shiftKey);
   $("btn-zerar").onclick = async () => {
     if (!confirm("Apagar jogadores, votos e voltar para a entrada?")) return;
-    try { Object.keys(localStorage).filter((k) => k.startsWith("retro-chefe-")).forEach((k) => localStorage.removeItem(k)); } catch {}
+    try { Object.keys(localStorage).filter((k) => (k.startsWith("retro-chefe-") || k.startsWith("retro-eusou-"))).forEach((k) => localStorage.removeItem(k)); } catch {}
     await fb.zerarFesta(); irPara(0);
   };
 
@@ -911,6 +1002,7 @@
     if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") { ev.preventDefault(); irPara(indice + 1); }
     else if (ev.key === "ArrowLeft" || ev.key === "PageUp") irPara(indice - 1);
     else if (ev.key.toLowerCase() === "r") revelar(ev.shiftKey);
+    else if (ev.key.toLowerCase() === "a" && passos[indice].atividade?.tipo === "eusou-jogo") euSouProxima(passos[indice].atividade, true);
     else if (ev.key.toLowerCase() === "f") {
       document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     }
