@@ -308,7 +308,7 @@
     const pos = p.tipo === "fim" ? ESTAGIOS.length : ESTAGIOS.findIndex((e) => e.id === p.estagio?.id);
     $("lista").replaceChildren(...ESTAGIOS.map((e, i) => {
       const li = el("li", { class: i === pos ? "atual" : i < pos ? "feito" : "" });
-      const b = el("button", {}, el("strong", { textContent: e.nome }), el("small", { textContent: e.periodo || "" }));
+      const b = el("button", {}, el("strong", { textContent: e.nome }), e.periodo ? el("small", { textContent: e.periodo }) : null);
       b.onclick = () => irPara(passos.findIndex((q) => q.tipo === "abertura" && q.estagio.id === e.id));
       li.append(b);
       return li;

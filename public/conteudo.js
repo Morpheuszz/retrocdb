@@ -17,7 +17,6 @@ export const ESTAGIOS = [
   {
     id: "dermato-pq",
     nome: "Dermato / PQ",
-    periodo: "jan – fev",
     atividades: [
       {
         tipo: "relacionar",
@@ -44,7 +43,6 @@ export const ESTAGIOS = [
   {
     id: "aps",
     nome: "APS",
-    periodo: "mar – abr",
     atividades: [
       {
         // tipo "multipla": cada um marca quantas quiser; a TV revela uma por uma.
@@ -70,7 +68,6 @@ export const ESTAGIOS = [
   {
     id: "mi-especialidades",
     nome: "MI e Especialidades",
-    periodo: "mai – jun",
     // tipo "dilema": duas escolhas (a e b); a TV mostra quanto cada lado levou e quem escolheu o quê.
     atividades: [
       { tipo: "dilema", id: "mi-1", pergunta: "Você prefere ter clamídia ou gonorreia?",
@@ -92,7 +89,6 @@ export const ESTAGIOS = [
   {
     id: "clinica",
     nome: "Clínica médica",
-    periodo: "jul – ago",
     // tipo "destino": a TV mostra a história e cada um DIGITA o nome de quem merece aquele fim
     // (vale qualquer pessoa, não só os NOMES). Na revelação, nomes iguais são somados.
     atividades: [
@@ -121,7 +117,6 @@ export const ESTAGIOS = [
   {
     id: "go",
     nome: "GO",
-    periodo: "set – out",
     atividades: [
       // tipo "cha": cada um digita um nome; a revelação é estilo chá revelação
       { tipo: "cha", id: "go-cha-1", pergunta: "Quem vai ter o primeiro filho?" },
@@ -136,7 +131,6 @@ export const ESTAGIOS = [
   {
     id: "pediatria",
     nome: "Pediatria",
-    periodo: "out – nov",
     // tipo "foto": foto de criança de alguém da turma; cada um digita quem acha que é.
     // A TV mostra os palpites mais votados, sem revelar a resposta.
     atividades: [
@@ -158,7 +152,6 @@ export const ESTAGIOS = [
   {
     id: "cirurgia",
     nome: "Cirurgia",
-    periodo: "nov – dez",
     // Pergunta de chefe, em três telas:
     // 1. cada um escreve a pior pergunta que um chefe faria;
     // 2. as perguntas são sorteadas e cada um responde a de outra pessoa;
